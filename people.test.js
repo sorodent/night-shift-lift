@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VISITORS, drawVisitor, drawOperator, drawFace, MOODS } from './people.js';
 import { CAST } from './cast.js';
+import { STAMPS, drawLetter } from './post.js';
+import { SEVENTH } from './story.js';
 
 const record = (draw) => {
   const log = [];
@@ -24,4 +26,16 @@ test('everyone who can be drawn has a full script', () => {
 });
 test('the liftman wears every feeling differently', () => {
   const faces = Object.keys(MOODS).map((m) => record((c) => drawFace(c, 1, m, 7))); assert.equal(new Set(faces).size, faces.length);
+});
+test('every letter can be matched to its owner, and says what they say it says', () => {
+  const plain = (x) => x.normalize('NFD').replace(/[^a-z ]/gi, '').toUpperCase(), all = Object.values(CAST);
+  for (const c of all) {
+    const l = c.letter, owners = all.filter((o) => plain(o.from).startsWith(plain(l.city))); assert.deepEqual(owners, [c], l.city);
+    assert.ok(STAMPS[l.stamp], l.stamp); assert.ok(l.text.join(' ').includes(l.glimpse), l.glimpse); assert.notEqual(l.glad, l.wrong); assert.ok(l.back);
+  }
+  assert.equal(new Set(all.map((c) => c.letter.stamp)).size, all.length); assert.equal(new Set(SEVENTH.map((x) => x.name)).size, 7);
+});
+test('every letter is drawn, and an opened one looks opened', () => {
+  const seen = new Set(); for (const l of [...Object.values(CAST).map((c) => c.letter), ...SEVENTH]) for (const [x, side] of [[l, 'front'], [l, 'back'], [{ ...l, opened: true }, 'back'], ...(l.glimpse ? [[l, 'inside']] : [])]) seen.add(record((c) => drawLetter(c, 7, x, side)));
+  assert.equal(seen.size, 10 * 4 + 7 + 2);
 });

@@ -1,13 +1,14 @@
 // The rooms you can walk through by day. Everything stands on a floor whose near edge is at FEET.
 import { Pen, INK, rng, wash, blob, box } from './paint.js';
 import { W, H, DETAIL, canvas, glow, cage } from './lobby.js';
+import { desk } from './post.js';
 
 export const FEET = 796, LIFT = 1312;
 // Where each room leads, and where to stand to use what is in it: [x, height of its label].
 const guestFloor = (up) => ({ lift: up, spots: { doorA: [230, 150], doorB: [700, 150], lift: [LIFT, 330] } });
 export const MAP = {
   kitchen: { right: 'reception', spots: { cook: [690, 420], right: [1545, 170] } },
-  reception: { left: 'kitchen', right: 'lounge', spots: { left: [55, 180], wireless: [320, 200], lost: [215, 440], newspaper: [640, 470], phone: [994, 440], bags: [1290, 600], right: [1545, 170] } },
+  reception: { left: 'kitchen', right: 'lounge', spots: { left: [55, 180], wireless: [320, 200], lost: [215, 440], newspaper: [640, 470], post: [822, 380], phone: [994, 440], bags: [1290, 600], right: [1545, 170] } },
   lounge: { left: 'reception', lift: 0, spots: { left: [55, 180], tv: [650, 400], lift: [LIFT, 330] } },
   floor1: guestFloor(1), floor2: guestFloor(2), floor3: guestFloor(3), floor4: guestFloor(4),
   terrace: { lift: 5, spots: { generator: [243, 370], scope: [800, 490], lift: [LIFT, 330] } },
@@ -33,11 +34,11 @@ const reception = () => {
     c.fillStyle = '#ecd9a8'; c.font = '30px Almendra'; c.textAlign = 'center'; c.fillText(n, x, y - 14); g.line([[x, y], [x + 6, y + 8], [x, y + 12]], 4, { colour: '#d2b06a' });
     if (r() < 0.75) { g.dot(x, y + 24, 9, 9); g.dot(x, y + 24, 6, 6, '#d2b06a'); g.line([[x, y + 30], [x + 1, y + 58]], 5, { colour: '#d2b06a' }); g.line([[x, y + 56], [x + 9, y + 57]], 4, { colour: '#d2b06a' }); }
   });
-  c.fillStyle = '#ecd9a8'; c.font = '34px Almendra'; c.fillText('HOTEL SAGAR MAHAL', 795, 190);
-  // desk with the paper, the bell and the telephone
+  c.fillStyle = '#ecd9a8'; c.font = '34px Almendra'; c.fillText('HOTEL HALCYON', 795, 190);
+  // desk with the paper, the post and the telephone
   g.shape([[470, 734], [482, 548], [1100, 548], [1112, 734]], '#7a4a2c', { sharp: true, hatch: 9, shade: [18, 0] }); for (let i = 0; i < 4; i++) g.shape(quad(512 + i * 146, 582, 118, 124), '#8a5733', { sharp: true, w: 4, shade: [8, 8], hatch: 7 }); g.shape(quad(452, 524, 680, 28), '#a06a3c', { sharp: true, hatch: 6, shade: [0, -8] });
   g.shape([[560, 522], [578, 498], [700, 498], [694, 522]], '#e6dcc0', { sharp: true, w: 4, shade: null }); for (const y of [505, 512, 518]) g.line([[584, y], [686, y]], 2, { colour: '#6b5a4a' }); g.line([[590, 502], [650, 502]], 5);
-  g.shape([[792, 522], [798, 504], [822, 496], [846, 504], [852, 522]], '#d2a03c', { hatch: 0 }); g.dot(822, 494, 5);
+  g.shape([[762, 524], [750, 476], [776, 438], [822, 446], [868, 436], [892, 478], [880, 524]], '#a08a62', { hatch: 7 }); g.line([[776, 440], [822, 452], [868, 438]], 6, { colour: '#5a3626' }); for (const [x, y, a, k] of [[792, 432, -0.3, '#e9dfc4'], [828, 424, 0.12, '#dfe3dc'], [858, 434, 0.4, '#d8bd86']]) { c.save(); c.translate(x, y); c.rotate(a); g.shape(quad(-24, -30, 48, 34), k, { sharp: true, w: 3.2, shade: null }); g.line([[-24, -30], [0, -10], [24, -30]], 2.2); c.restore(); }
   g.shape([[946, 522], [954, 488], [1034, 488], [1042, 522]], '#1f1b22', { hatch: 0 }); g.dot(994, 505, 13, 11, '#cfc6ac'); g.dot(994, 505, 5); g.line([[936, 484], [952, 470], [994, 466], [1036, 470], [1054, 484]], 14); g.dot(940, 486, 12, 9); g.dot(1050, 486, 12, 9);
   // lost property, and the wireless on top
   g.shape(quad(120, 330, 250, 402), '#4d5b4a', { sharp: true, hatch: 9 }); g.line([[245, 334], [246, 730]], 4); for (const x of [228, 262]) g.dot(x, 540, 7, 7, '#d2b06a'); g.shape(quad(160, 372, 170, 44), '#e6dcc0', { sharp: true, w: 3, shade: null }); c.fillStyle = INK; c.font = '25px Almendra'; c.fillText('Lost property', 245, 402);
@@ -145,7 +146,7 @@ const bay = (day) => {
   for (const [x, y, s] of [[196, 700, 1], [462, 672, 0.9], [30, 742, 1.2]]) palm(g, x, y, s);
   if (!late) {
     // the cinema, and the family on it
-    g.shape(quad(236, 508, 214, 190), '#b98a68', { sharp: true, w: 4, hatch: 8 }); g.shape(quad(300, 470, 86, 40), '#c99a74', { sharp: true, w: 3, hatch: 7 }); g.shape(quad(258, 548, 170, 44), '#8e2430', { sharp: true, w: 3, shade: null }); c.fillStyle = '#ffe2a0'; c.font = '34px Almendra'; c.textAlign = 'center'; c.fillText('CINEMA', 343, 581); for (let i = 0; i < 9; i++) g.dot(262 + i * 20, 600, 3, 3, '#ffd583'); g.shape(quad(262, 612, 46, 66), '#e0a04a', { sharp: true, w: 2.6, shade: null }); c.fillStyle = INK; c.font = '10px Almendra'; c.fillText('TOOFAN', 285, 628); c.fillText('QUEEN', 285, 640); g.dot(285, 660, 9, 11, '#c98d6a');
+    g.shape(quad(236, 508, 214, 190), '#b98a68', { sharp: true, w: 4, hatch: 8 }); g.shape(quad(300, 470, 86, 40), '#c99a74', { sharp: true, w: 3, hatch: 7 }); g.shape(quad(258, 548, 170, 44), '#8e2430', { sharp: true, w: 3, shade: null }); c.fillStyle = '#ffe2a0'; c.font = '34px Almendra'; c.textAlign = 'center'; c.fillText('CINEMA', 343, 581); for (let i = 0; i < 9; i++) g.dot(262 + i * 20, 600, 3, 3, '#ffd583'); g.shape(quad(262, 612, 46, 66), '#e0a04a', { sharp: true, w: 2.6, shade: null }); c.fillStyle = INK; c.font = '10px Almendra'; c.fillText('STORM', 285, 628); c.fillText('QUEEN', 285, 640); g.dot(285, 660, 9, 11, '#c98d6a');
     g.line([[240, 452], [240, 508]], 3); g.line([[446, 448], [446, 508]], 3); g.line([[240, 456], [340, 468], [446, 452]], 1.6); for (const [x, col] of [[256, '#e6dcc0'], [282, '#b7433a'], [396, '#5e8a76'], [420, '#d8a63a']]) g.shape([[x, 459], [x + 18, 461], [x + 17, 486], [x + 9, 482], [x + 2, 487]], col, { w: 2, shade: [3, 0], hatch: 5 });
     for (const [x, s, col] of [[316, 1, '#5a3a4c'], [338, 1.08, '#40566e'], [360, 0.66, '#c9973a'], [374, 0.55, '#8e2430']]) { g.shape([[x - 7 * s, 470], [x - 6 * s, 446], [x + 6 * s, 446], [x + 7 * s, 470]], col, { w: 2, shade: [3, 0], hatch: 4 }); g.dot(x, 439, 6 * s, 7 * s, '#7a4a34'); }
     // what the tide uncovered
@@ -192,7 +193,7 @@ export const sandbags = () => {
   return el;
 };
 
-const MAKE = { reception, lounge, kitchen, terrace, floor1: () => landing(1), floor2: () => landing(2), floor3: () => landing(3), floor4: () => landing(4), bay1: () => bay(1), bay2: () => bay(2), set };
+const MAKE = { reception, lounge, kitchen, terrace, floor1: () => landing(1), floor2: () => landing(2), floor3: () => landing(3), floor4: () => landing(4), desk, bay1: () => bay(1), bay2: () => bay(2), set };
 // Painted when first needed. Only the last few are kept, because each one is a large picture.
 const kept = new Map();
 export const picture = (name) => { const have = kept.get(name) ?? MAKE[name](); kept.delete(name); kept.set(name, have); if (kept.size > 4) { const [old, el] = kept.entries().next().value; el.width = 0; kept.delete(old); } return have; };

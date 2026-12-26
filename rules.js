@@ -1,16 +1,19 @@
 // The rules, with no drawing and no words. A game is plain data, so it can be saved as it is.
-export const FLOORS = [1, 2, 3, 4], ROOMS = 2, NIGHTS = 3, PATIENCE = 3, HOURS = 6, FOOD = 8, RINGS = 2;
+export const FLOORS = [1, 2, 3, 4], ROOMS = 2, NIGHTS = 3, PATIENCE = 3, HOURS = 6, FOOD = 8, RINGS = 2, UP = 2;
 // Work you can do by day: the hours it takes. A check on a guest takes one hour.
 export const JOBS = { bags: 2, generator: 2, cook: 1 };
 export const CHECKS = ['eyes', 'teeth', 'hands', 'breath']; // learned in this order
 const VISITS = [3, 4, 3];
+// How each person thanks you for a letter that arrives unopened.
+export const GIFTS = { boy: 'hours', clerk: 'hours', doctor: 'hours', fisher: 'food', bride: 'food', porter: 'food', granny: 'food', constable: 'rings', musician: 'rings', actress: 'rings' };
+const WORTH = { hours: 2, food: 3, rings: 1 };
 
 const roll = (g) => { g.seed = (g.seed * 48271) % 2147483647; return g.seed / 2147483647; };
 const pick = (g, list) => list[Math.floor(roll(g) * list.length)];
 const shuffle = (g, list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll(g) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export const newGame = (seed, ids) => {
-  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, hours: 0, food: FOOD, rings: RINGS, done: {}, event: null, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [] };
+  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, hours: 0, food: FOOD, rings: RINGS, mail: [], up: [], guard: false, done: {}, event: null, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [] };
   roll(g);
   const order = shuffle(g, ids); let from = 0;
   const extra = pick(g, [1, 2]);
@@ -83,8 +86,10 @@ const endNight = (g) => {
     const prey = humans(g).filter((i) => !guarded(g.people[i].floor)), far = (i) => Math.abs(g.people[i].floor - at);
     if (!prey.length) continue;
     const reach = Math.max(1, Math.min(...prey.map(far))), victim = pick(g, prey.filter((i) => far(i) <= reach)), p = g.people[victim];
+    if (g.guard) { g.guard = false; g.report.push({ kind: 'kept' }); continue; }
     p.status = 'killed'; g.kills.push({ victim, floor: p.floor, from: at }); g.report.push({ kind: 'killed', id: victim, floor: p.floor });
   }
+  g.guard = false;
   if (g.nights[g.night - 1].some((id) => g.people[id].status === 'safe')) g.report.push({ kind: 'safe' });
   if (g.nights[g.night - 1].some((id) => g.people[id].ring && g.people[id].fake)) g.report.push({ kind: 'ring' });
   for (const id of g.nights[g.night - 1]) if (g.people[id].status === 'refused') {
@@ -95,19 +100,37 @@ const endNight = (g) => {
   if (!humans(g).length && fakes.length) { g.over = 'taken'; g.phase = 'over'; return; }
   if (!company) { g.alone++; if (g.alone > 1) { g.over = 'alone'; g.phase = 'over'; return; } g.report.push({ kind: 'alone' }); }
   // The cat knows. If she is not who she says, neither is the cat.
-  const bad = [...new Set(fakes.map((i) => g.people[i].floor))], good = [...new Set(humans(g).map((i) => g.people[i].floor))].filter((f) => !bad.includes(f)), aaji = g.people.aaji;
-  const avoids = aaji?.fake ? good : bad;
+  const bad = [...new Set(fakes.map((i) => g.people[i].floor))], good = [...new Set(humans(g).map((i) => g.people[i].floor))].filter((f) => !bad.includes(f)), granny = g.people.granny;
+  const avoids = granny?.fake ? good : bad;
   g.cat = avoids.length ? pick(g, avoids) : null;
   if (g.night === NIGHTS) { g.over = 'seven'; g.phase = 'over'; return; }
   g.phase = 'day'; g.known = Math.min(CHECKS.length, g.known + 1);
   if (g.night === 2) g.flood = 1;
-  g.hours = Math.max(3, HOURS - g.wrong + (g.people.doctor?.status === 'in' ? 1 : 0)); g.done = {};
+  g.hours = Math.max(3, HOURS - g.wrong + (g.people.doctor?.status === 'in' ? 1 : 0)); g.done = {}; sortPost(g);
 };
+
+// The morning's post: one letter for somebody inside, one for somebody who is not, and one for the seventh floor.
+const sortPost = (g) => {
+  const waiting = (list) => list.filter((id) => !g.people[id].mail && g.people[id].night <= g.night + 1), add = (list) => { if (!list.length) return; const to = pick(g, list); g.people[to].mail = true; g.mail.push({ to, opened: false }); };
+  add(waiting(housed(g))); add(waiting(Object.keys(g.people).filter((id) => g.people[id].status !== 'in'))); g.mail.push({ to: 'seven', n: g.night, opened: true });
+};
+// Handing somebody a letter. Someone real wants only their own, and notices if it has been opened. An impostor takes
+// anything, and cannot say what is in it.
+export const canGive = (g, i) => g.phase === 'day' && g.hours > 0 && !!g.mail[i] && g.mail[i].to !== 'seven';
+export const give = (g, i, id) => {
+  const p = g.people[id]; if (!canGive(g, i) || p.status !== 'in') return null;
+  const { to, opened } = g.mail[i], how = p.fake ? (to === id ? 'wrong' : 'all') : to !== id ? 'not' : opened ? 'opened' : 'glad';
+  g.hours--; if (how !== 'not') g.mail.splice(i, 1); if (how === 'glad') g[GIFTS[id]] += WORTH[GIFTS[id]];
+  (p.letters ??= []).push({ to, how }); return how;
+};
+// Sending a letter up to the seventh floor. Whoever is up there will keep one person safe that night.
+export const canSendUp = (g, i) => g.phase === 'day' && g.hours >= UP && !g.guard && g.mail[i]?.to === 'seven';
+export const sendUp = (g, i) => { if (!canSendUp(g, i)) return false; g.hours -= UP; g.guard = true; g.up.push(g.mail.splice(i, 1)[0].n); return true; };
 
 const direction = (k) => (k.from > k.floor ? 'above' : k.from < k.floor ? 'below' : 'same');
 // What someone says they heard last night. People tell the truth if they were near enough; the others do not.
 export const testimony = (g, id) => {
-  const p = g.people[id], near = g.kills.filter((k) => id === 'ustad' || Math.abs(k.floor - p.floor) <= 1);
+  const p = g.people[id], near = g.kills.filter((k) => id === 'musician' || Math.abs(k.floor - p.floor) <= 1);
   if (p.night > g.night || !near.length || p.pressed === 'hurt') return null;
   const k = near[0], truth = direction(k);
   if (!p.fake) return { victim: k.victim, heard: truth };

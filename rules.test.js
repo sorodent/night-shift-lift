@@ -87,3 +87,25 @@ test('a life ring saves a person, is wasted on an impostor, and runs out', () =>
 test('someone can be called back once, with no patience left', () => {
   const g = R.newGame(3, ids), id = R.visitor(g); assert.ok(R.recall(g, id)); assert.equal(R.recall(g, id), false); assert.equal(R.ask(g, id, 'why'), null); assert.ok(R.admit(g, id, 2));
 });
+const firstDay = (seed) => { const g = R.newGame(seed, ids); while (g.phase === 'night') R.admit(g, R.visitor(g), 2) || R.admit(g, R.visitor(g), 3) || R.refuse(g, R.visitor(g)); return g; };
+test('the post brings a letter for a guest, one for somebody else and one for the seventh floor', () => {
+  for (const s of seeds.slice(0, 300)) { const g = firstDay(s); if (g.phase !== 'day') continue; const [a, b, c] = g.mail; assert.equal(g.people[a.to].status, 'in'); assert.notEqual(g.people[b.to].status, 'in'); assert.equal(c.to, 'seven'); R.startNight(g); while (g.phase === 'night') R.refuse(g, R.visitor(g)); if (g.phase === 'day') { const to = g.mail.filter((m) => m.to !== 'seven').map((m) => m.to); assert.equal(new Set(to).size, to.length); } }
+});
+test('people want only their own letters, and impostors take anything', () => {
+  const seen = {};
+  for (const s of seeds.slice(0, 400)) for (const mine of [true, false]) for (const open of [true, false]) {
+    const g = firstDay(s); if (g.phase !== 'day') continue; const i = mine ? 0 : 1, id = R.housed(g).find((x) => (x === g.mail[i].to) === mine); if (!id) continue;
+    g.mail[i].opened = open; const p = g.people[id], had = [g.hours, g.mail.length, g.food + g.rings + g.hours], how = R.give(g, i, id); seen[how] = (seen[how] ?? 0) + 1;
+    assert.equal(how, p.fake ? (mine ? 'wrong' : 'all') : !mine ? 'not' : open ? 'opened' : 'glad'); assert.equal(g.mail.length, had[1] - (how === 'not' ? 0 : 1)); assert.equal(g.food + g.rings + g.hours > had[2] - 1, how === 'glad'); assert.deepEqual(p.letters.map((l) => l.how), [how]);
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ['all', 'glad', 'not', 'opened', 'wrong']); for (const id of ids) assert.ok(R.GIFTS[id], id);
+  const g = firstDay(4); assert.equal(R.give(g, 2, R.housed(g)[0]), null); g.hours = 0; assert.equal(R.give(g, 0, R.housed(g)[0]), null);
+});
+test('a letter sent up to the seventh floor keeps one person safe that night', () => {
+  let kept = 0;
+  for (const s of seeds.slice(0, 400)) {
+    const [a, b] = [false, true].map((send) => { const g = firstDay(s); if (g.phase !== 'day') return null; if (send) { assert.ok(R.sendUp(g, 2)); assert.equal(R.sendUp(g, 1), false); assert.equal(g.up.length, 1); } R.startNight(g); while (g.phase === 'night') R.refuse(g, R.visitor(g)); return g; }); if (!a) continue;
+    if (a.kills.length) { kept++; assert.equal(b.kills.length, a.kills.length - 1); assert.ok(b.report.some((r) => r.kind === 'kept')); } else assert.ok(!b.report.some((r) => r.kind === 'kept')); assert.equal(b.guard, false);
+  }
+  assert.ok(kept > 50);
+});

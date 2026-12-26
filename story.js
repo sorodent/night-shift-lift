@@ -1,8 +1,8 @@
 // What happens around the visitors. See STORY.md for what it all means.
 export const INTRO = [
-  'Bombay, July 1972. It has been raining for nineteen days.',
-  'They made this city out of seven islands and a great many stones. This month the sea has come to look under the stones.',
-  'Hotel Sagar Mahal has the last dry rooms on the road, and the only lift still running. You run it. You have always run it.',
+  'Sevenholm, July 1972. It has been raining for nineteen days.',
+  'They made this city out of seven islands and a great many stones, and people came from everywhere to live on it. This month the sea has come to look under the stones.',
+  'Hotel Halcyon has the last dry rooms on the road, and the only lift still running. You run it. You have always run it.',
   'Above the fourth floor the doors are nailed shut, from the inside. That leaves you four floors, two rooms on each.',
   'People will come to the gate. Most of them will be people.',
 ];
@@ -20,13 +20,13 @@ export const RADIO = [
 // The log always comes in order. The rest are found one a morning, unseen ones first.
 export const LOG = [
   { id: 'log1', kind: 'log', title: 'A page from the lift log', by: 'liftman', text: ['Note for the next man. If the lift goes by itself, let it. If it stops where the dial is blank, do not get out.', 'If you get out, you will remember. Then you will have to be sorry, and there is no time for that on this shift.', 'The pencil is behind your ear.'] },
-  { id: 'log2', kind: 'log', title: 'Lift log, 2 July 1901', by: 'liftman', text: ['Water in the pit again. All day they fill the sea with stones, and all night the sea hands the stones back.', 'Seven men are on the night shift below. I am on the winch. Mr Alcock says there will be ten floors, and the sea may have a room if it behaves.'] },
-  { id: 'log3', kind: 'log', title: 'Lift log, 3 July 1901', by: 'liftman', text: ['The wall went at four in the morning, with seven men below. I told Mr Alcock, back in five minutes, and I took the lift down to them.', 'In the wage book, beside our eight names, he has written: gone up to seven.'] },
+  { id: 'log2', kind: 'log', title: 'Lift log, 2 July 1901', by: 'liftman', text: ['Water in the pit again. All day they fill the sea with stones, and all night the sea hands the stones back.', 'Seven men are on the night shift below. They came off seven ships, and between them they know the word for rope in nine languages. I am on the winch. Mr Alcock says there will be ten floors, and the sea may have a room if it behaves.'] },
+  { id: 'log3', kind: 'log', title: 'Lift log, 3 July 1901', by: 'liftman', text: ['The wall went at four in the morning, with seven men below. I told Mr Alcock, back in five minutes, and I took the lift down to them.', 'In the wage book, beside our eight numbers, he has written: gone up to seven.'] },
 ];
 export const PAPERS = [
-  { id: 'cutting', kind: 'cutting', title: 'The Evening Dispatch, July 1901', by: 'reader', text: ['Labourers not missing, says contractor.', 'Mr Alcock states that the men at the Sagar Mahal plot were not lost. They have been transferred to an upper floor. The building has, at present, two floors.'] },
+  { id: 'cutting', kind: 'cutting', title: 'The Evening Dispatch, July 1901', by: 'reader', text: ['Labourers not missing, says contractor.', 'Mr Alcock states that the men at the Halcyon plot were not lost. They have been transferred to an upper floor. The building has, at present, two floors.'] },
   { id: 'letter', kind: 'letter', title: 'From room 6B to the manager, 1958', by: 'clerk', text: ['Sir. You reply that there is nothing above my ceiling but the eighth floor. I have now measured the stairs.', 'There are eighteen steps between every floor of this hotel. Between six and eight there are thirty-six. Kindly explain, and kindly ask them to walk more softly.'] },
-  { id: 'card', kind: 'card', title: 'A postcard, in crayon', by: 'boy', text: ['Dear Liftman Uncle. I drew our hotel and Teacher said I counted wrong.', 'From the road there are ten rows of windows. From inside there are nine. I waved at the extra one. They waved back. Love, Pintu.'] },
+  { id: 'card', kind: 'card', title: 'A postcard, in crayon', by: 'boy', text: ['Dear Liftman. I drew our hotel and Teacher said I counted wrong.', 'From the road there are ten rows of windows. From inside there are nine. I waved at the extra one. They waved back. Love, Mateo.'] },
   { id: 'notice', kind: 'cutting', title: 'Municipal notice, Ward A', by: 'reader', text: ['Residents are reminded that this ward stands on ground taken from the sea, between seven islands.', 'The sea was not consulted. Residents are asked not to discuss this near the drains.'] },
   { id: 'service', kind: 'card', title: 'Lift inspection card', by: 'reader', text: ['Inspected 1911, 1924, 1938 and 1951. Attendant polite. Would not give his name. Same attendant.', 'Cable worn in one place only, as if it stops every night at a floor we did not fit.'] },
   { id: 'song', kind: 'letter', title: 'A net-mending song', by: 'fisher', text: ['Seven went down where the stones were poured. The sea learned their names, for the sea was bored.', 'Seven come knocking, wet to the bone. Pity the eighth one, who works alone.'] },
@@ -43,6 +43,7 @@ export const NEWS = {
   quiet: 'Morning, of a kind. Everyone you let in is still here.', nobody: 'Morning, of a kind. The rooms are all dry and all empty.',
   prints: 'Long wet handprints run up the outside of the gate, as high as the arch.', alone: 'All night the lift went up and down by itself. Do not spend another night alone in this hotel.',
   safe: 'Somebody is swinging a lantern on the cinema roof. They have our life ring.', ring: 'The life ring is back on its hook. It is wet, and somebody has tied seven knots in the rope.',
+  kept: 'Something was on the stairs last night. Then somebody went along knocking at every door, in working boots, until it left.',
   flood: 'The sea has come up through the pipes. The first floor is full to the windows, and only the doors are holding it in. Anyone sleeping there must be moved before tonight.',
 };
 export const TAKEN = ['In the morning nobody answers when you knock. There is nobody left who could.', 'Then all the doors open together, and something polite asks you which floor.'];
@@ -55,6 +56,8 @@ export const HOW = [
   'When you turn someone away, you can still call them back once, or throw a life ring. There are two rings. A ring saves a real person.',
   'By day, walk around the hotel with the arrow keys, A and D, or by tapping. Press E or tap a label to use something. The lift takes you between floors.',
   'A day has six hours. Checking a guest takes one, cooking takes one, and bigger jobs take two. Reading, watching, listening and walking are free.',
+  'Each morning there is post on the reception desk. The names have run, but the stamp and the postmark show where a letter came from, and the register shows where people are from. Hold a letter over the lamp to read a little through the paper.',
+  'Giving someone a letter takes an hour. A real person whose letter arrives unopened will help you. Listen to what they say it says.',
   'Something hits the hotel every night. The newspaper, the television and the view from the terrace tell you what is coming, so that you can get ready.',
   'If something got in, it may take someone on its own floor or the next one. The neighbours hear which way it came, and will tell you once they have eaten. It will lie about that.',
   'Never spend two nights alone.',
@@ -65,10 +68,10 @@ export const CALLS = [
   ['Good evening. Room service for the seventh floor, please. Eight plates. Yes, I will hold. We are used to holding.'],
   ['This is the tide office. High water is at four in the morning. It is always at four in the morning. Kindly tell the winchman.'],
 ];
-export const NOSTATION = 'There is no television station in Bombay. They say one will open in October.';
+export const NOSTATION = 'There is no television station in Sevenholm. They say one will open in October.';
 export const TV = [
-  ['Good evening. This is the news, from Bombay.', 'The sea went out at noon, and it has not come back. Crowds have gone to look at the sea bed. We can see them from here.', 'They have found a wall down there, and a ladder, and a great many boots.', 'The tide returns tonight. If you have a door, put something heavy against it.', 'And now the weather. It knows where you are.'],
-  ['Good evening. This is the news, from Bombay. Please do not adjust your window.', 'The lights are going out, one road at a time. It is nobody’s fault. Something is following the wires.', 'Hotel Sagar Mahal will go dark at midnight. The guests would like somebody to see to the generator.', 'We go now to our man in the lift. Good evening. Good evening? He cannot hear us. He is looking straight at you.', 'You are still holding the rope. You may let go now. We are all up.'],
+  ['Good evening. This is the news, from Sevenholm.', 'The sea went out at noon, and it has not come back. Crowds have gone to look at the sea bed. We can see them from here.', 'They have found a wall down there, and a ladder, and a great many boots.', 'The tide returns tonight. If you have a door, put something heavy against it.', 'And now the weather. It knows where you are.'],
+  ['Good evening. This is the news, from Sevenholm. Please do not adjust your window.', 'The lights are going out, one road at a time. It is nobody’s fault. Something is following the wires.', 'Hotel Halcyon will go dark at midnight. The guests would like somebody to see to the generator.', 'We go now to our man in the lift. Good evening. Good evening? He cannot hear us. He is looking straight at you.', 'You are still holding the rope. You may let go now. We are all up.'],
 ];
 // Where to point the telescope, and what the liftman sees there.
 export const VIEW = [
@@ -84,7 +87,7 @@ export const VIEW = [
     { x: 1330, y: 410, name: 'The other lift', say: 'There is a lift hanging in the rain, over the sea, with no hotel around it. Its bulb hums the same note as mine.' }],
 ];
 export const DONE = {
-  bags: 'Forty sandbags, and my back knows the number of each one. The door will hold.', cook: 'Rice, dal, and one onion for everybody to look at. For ten minutes it sounds like a hotel again.', generator: 'Clean the plug, fill the tank, say something kind to it. It coughs, and then it runs.',
+  bags: 'Forty sandbags, and my back knows the number of each one. The door will hold.', cook: 'Rice, beans, and one onion for everybody to look at. For ten minutes it sounds like a hotel again.', generator: 'Clean the plug, fill the tank, say something kind to it. It coughs, and then it runs.',
 };
 export const EVENT = {
   surge: ['At four in the morning, the sea comes back for its things.', { held: 'It leans on the door all night. The sandbags lean back.', lost: 'It opens the door as if it had a key. By morning the kitchen stores are gone, and the rice is walking about in the lobby.' }],
@@ -93,9 +96,9 @@ export const EVENT = {
 export const NEWSPAPER = [
   [{ head: 'Rain enters twentieth day', lead: 'The Municipality confirms that the sea is now on the wrong side of the wall. At noon yesterday the tide went out, as printed in our tide table. It then kept going. Citizens are asked not to walk on the sea bed, and those already walking on it are asked to come back.', picture: 'seabed', caption: 'The harbour, yesterday. The boots are not ours.',
     bits: [['Harbour Office', 'The tide is expected back tonight. The Office cannot say how tall. Keep street doors shut, and put weight against them.'], ['Advice to householders', 'Before admitting a stranger, count the fingers. Then count again.']] },
-  { head: 'Television for Bombay', lead: 'The city’s first television station will open on the 2nd of October. Until then, the Ministry reminds the public, there is nothing to watch. Several readers have written to say how much they enjoy it.',
-    bits: [['Wanted', 'Night liftman, Hotel Sagar Mahal. Must not mind heights, or depths. Post filled since 1901. Apply anyway.'], ['Lost', 'Seven pairs of boots, one lamp, one rope. Reward. Ask at the sea.'], ['Crossword, 7 down', 'Where they said we went. (5, 5)']] }],
-  [{ head: 'There is no paper today', lead: 'The press is under water and our staff have gone home by boat. This page was not printed by us. We would very much like to know who by.', picture: 'crew', caption: 'From our files, 3 July 1901. Night shift at the Sagar Mahal plot. Seven labourers, names not taken. At right, the winchman.',
+  { head: 'Television for Sevenholm', lead: 'The city’s first television station will open on the 2nd of October. Until then, the Ministry reminds the public, there is nothing to watch. Several readers have written to say how much they enjoy it.',
+    bits: [['Wanted', 'Night liftman, Hotel Halcyon. Must not mind heights, or depths. Post filled since 1901. Apply anyway.'], ['Lost', 'Seven pairs of boots, one lamp, one rope. Reward. Ask at the sea.'], ['Crossword, 7 down', 'Where they said we went. (5, 5)']] }],
+  [{ head: 'There is no paper today', lead: 'The press is under water and our staff have gone home by boat. This page was not printed by us. We would very much like to know who by.', picture: 'crew', caption: 'From our files, 3 July 1901. Night shift at the Halcyon plot. Seven labourers, names not taken. At right, the winchman.',
     bits: [['Lights', 'Mills dark at six. Station dark at seven. Your road at midnight. If you own a generator, see to it by daylight.'], ['Advice to householders', 'Breath shows in the cold. Water falls down. Trust nothing that has forgotten either.'], ['Weather', 'Yes.']] }],
 ];
 // How each of them leaves, once you have let them go.
@@ -103,3 +106,18 @@ export const LEFT = {
   wade: 'They look back once. Then the rain closes behind them.', ring: 'They catch it. They hold on with both arms, and kick towards the cinema.',
   sink: 'They stop walking. They smile, and go straight down, like a lift.', stare: 'They slide backwards into the dark without moving their legs. They do not blink.', rush: 'They turn round.',
 };
+// ---------- the post ----------
+export const SACK = ['The postman left the sack at the gate. He would not come in, and he would not say why.', 'The post office has gone under. This is the part of it that floated.'];
+export const GIFT = { hours: 'They take two hours of work off you before you can say no.', food: 'They press something on you for the kitchen, wrapped in a cloth. It will make three plates.', rings: 'They have been sitting on a life ring all this time. They thought it was a cushion.' };
+export const UP = 'I put it in the lift and shut the gate. The lift goes up without me. It comes back empty, and the floor is wet.';
+// Old letters for the seven men, from families who were told that they had only moved upstairs.
+export const SEVENTH = [
+  { id: 'manila', name: 'Domingo Reyes', city: 'MANILA', text: ['Father. Mr Alcock writes that you have moved to the seventh floor, and that it is too far to come down.', 'Can you see the ships from up there? I will stand on the left side and wave. I am wearing the yellow.'] },
+  { id: 'cork', name: 'Cormac Daly', city: 'CORK', text: ['Cormac. They tell me you have gone up in the world. Your dinner has gone cold in this one.', 'I told the priest you are only on the seventh floor. He gave me a look.'] },
+  { id: 'smyrna', name: 'Yusuf Demir', city: 'SMYRNA', text: ['Yusuf. The baby came. I said I would not choose a name without you, so for now he is called Wait.', 'He is four. Please write.'] },
+  { id: 'cape', name: 'Kwame Boateng', city: 'CAPE COAST', text: ['Brother. You said two years, and then a boat of our own. I have built the boat. It took me six.', 'There is a seat in it with nobody on it.'] },
+  { id: 'canton', name: 'Li Wei', city: 'CANTON', text: ['Son. The money stopped, so I know. A man who forgets to write does not forget the money.', 'I send this to the seventh floor anyway. A letter should have somewhere to go.'] },
+  { id: 'trieste', name: 'Anton Kovac', city: 'TRIESTE', text: ['Anton. I asked at the office for your wages. They showed me the book. It has your number in it, and no name.', 'So I wrote your name in the margin myself, very small, when he looked away.'] },
+  { id: 'goa', name: 'Vithal More', city: 'GOA', text: ['Vithal. I walked to the post office with this, which is nineteen miles, so read it twice.', 'They say the sea took back the whole street. I say my brother has good lungs.'] },
+].map((x) => ({ ...x, kind: 'letter', by: 'reader', title: `To ${x.name}, the seventh floor` }));
+export const HOOK = { 1: 'One of the hooks is dry. There is a cap on it, and a name above it, in my own handwriting.', 2: 'Two of the hooks are dry. There is a cap on each, and a name above it, in my own handwriting.' };

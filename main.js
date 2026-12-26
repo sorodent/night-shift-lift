@@ -2,12 +2,13 @@ import { VISITORS, drawVisitor, drawOperator, drawWalker, drawAnchor, drawFace }
 import { W, H, WATER, SPOTS, DETAIL, base, canvas, street, lobby, cage, foreground, paper, glow, house, corridor, outside, flotsam, islands, ROWS } from './lobby.js';
 import { rng } from './paint.js';
 import { MAP, LIFT, FEET as FLOOR, SCREEN, picture, photograph, sandbags, prints } from './places.js';
+import { LETTER, drawLetter } from './post.js';
 import * as R from './rules.js';
-import { CAST, WHY, CHECK_TEXT, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY, PRESS, PRESSED, SULK } from './cast.js';
-import { INTRO, NIGHT, RADIO, LOG, PAPERS, SEVEN, LOST, LAST, BED, NEWS, TAKEN, ALONE, HOW, CALLS, NOSTATION, TV, VIEW, DONE, EVENT, NEWSPAPER, LEFT } from './story.js';
+import { CAST, WHY, CHECK_TEXT, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY, PRESS, PRESSED, SULK, NOT_MINE, ALL_MINE, OPENED } from './cast.js';
+import { INTRO, NIGHT, RADIO, LOG, PAPERS, SEVEN, LOST, LAST, BED, NEWS, TAKEN, ALONE, HOW, CALLS, NOSTATION, TV, VIEW, DONE, EVENT, NEWSPAPER, LEFT, SACK, GIFT, UP, SEVENTH, HOOK } from './story.js';
 import { play, speak, hush, setVolume, volume, loadVoices, ambience, heartbeat } from './sound.js';
 
-const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), SAVE = 'lift-save-3', FOUND = 'lift-found', SET = 'lift-settings', ME = 'liftman';
+const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), SAVE = 'lift-save-4', FOUND = 'lift-found', SET = 'lift-settings', ME = 'liftman';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 await document.fonts.load('20px Almendra');
 
@@ -27,14 +28,16 @@ let heat = 0;
 // The liftman's face: a passing feeling, and otherwise whatever suits the moment.
 const mind = { mood: 'calm', until: 0 };
 const feel = (mood, secs = 5) => { mind.mood = mood; mind.until = before + secs; };
-const mood = () => (before < mind.until ? mind.mood : g?.phase === 'night' && g.event?.kind === 'blackout' && !g.event.held ? 'uneasy' : stage.heat > 0.7 ? 'afraid' : stage.heat > 0.3 ? 'uneasy' : stage.place === 'scope' ? 'curious' : 'calm');
+const mood = () => (before < mind.until ? mind.mood : g?.phase === 'night' && g.event?.kind === 'blackout' && !g.event.held ? 'uneasy' : stage.heat > 0.7 ? 'afraid' : stage.heat > 0.3 ? 'uneasy' : stage.place === 'scope' || stage.place === 'post' ? 'curious' : 'calm');
 // The liftman on foot. He goes `to` a place, then does `then`. `key` is the arrow being held, `on` is whether he may move.
 const me = { x: LIFT, to: null, then: null, key: 0, face: 1, step: null, busy: false, on: false, view: 800 };
 const scope = { at: [800, 450], to: [800, 450], seen: [], hold: 0, aim: -1 };
+// The letter on the desk. `turn` goes from 0 (front) to 1 (back), `lamp` is on while you hold the letter over it.
+const post = { i: 0, back: false, turn: 0, slide: 0, lamp: false, at: [0, 0], to: [0, 0], hold: 0, sides: new Map() };
 // Slow camera moves for the menu and the opening: what is shown, where the camera goes from and to (x, y, zoom), and for how long.
 const shot = (img, from, to = from, secs = 1) => ({ place: 'shot', who: null, zoom: 0, still: false, shot: { img, from, to, secs, since: before } });
 const HOME = shot('outside', [800, 450, 1.03]).shot;
-const set = (o) => { if (o.place) ambience(o.place === 'room' ? (o.room.startsWith('floor') ? 'floor' : 'house') : o.place === 'tv' ? 'house' : o.place === 'scope' ? 'menu' : o.place !== 'shot' ? o.place : o.shot === HOME || o.shot.img !== 'house' ? 'menu' : 'house'); Object.assign(stage, 'zoom' in o ? { exam: null } : {}, o); $('buttons').classList.toggle('faint', stage.still && !!stage.who && stage.going !== 'down'); lastBoil = -1; };
+const set = (o) => { if (o.place) ambience(o.place === 'room' ? (o.room.startsWith('floor') ? 'floor' : 'house') : o.place === 'tv' || o.place === 'post' ? 'house' : o.place === 'scope' ? 'menu' : o.place !== 'shot' ? o.place : o.shot === HOME || o.shot.img !== 'house' ? 'menu' : 'house'); Object.assign(stage, 'zoom' in o ? { exam: null } : {}, o); $('buttons').classList.toggle('faint', stage.still && !!stage.who && stage.going !== 'down'); lastBoil = -1; };
 
 const looks = (id) => ({ ...(id === stage.who && stage.exam ? { [stage.exam]: g.people[id].seen[stage.exam] } : {}), drip: g.people[id].signs.includes('drip') });
 const tint = (c, w, h, cool = 'rgba(70,150,170,.34)', warm = 'rgba(255,160,60,.30)') => {
@@ -59,7 +62,7 @@ const stand = (t, seed) => { pose(bc, 360, 470, 180, 450, () => { if (me.face > 
 const narrow = () => innerWidth <= 820;
 const fitted = () => { // how the 1600 by 900 picture sits in the window
   if (stage.place === 'house' && narrow()) { const s = innerWidth / 1230; return { s, x: -185 * s, y: 150 }; }
-  const s = Math.max(innerWidth / W, innerHeight / H), focus = stage.place === 'room' ? me.view : stage.place === 'scope' ? scope.at[0] : stage.place === 'tv' ? 730 : narrow() && stage.place !== 'shot' ? 740 : 800; return { s, x: Math.min(0, Math.max(innerWidth - W * s, innerWidth / 2 - focus * s)), y: (innerHeight - H * s) / 2 };
+  const s = Math.max(innerWidth / W, innerHeight / H), focus = stage.place === 'room' ? me.view : stage.place === 'scope' ? scope.at[0] : stage.place === 'tv' ? 730 : narrow() && stage.place !== 'shot' && stage.place !== 'post' ? 740 : 800; return { s, x: Math.min(0, Math.max(innerWidth - W * s, innerWidth / 2 - focus * s)), y: (innerHeight - H * s) / 2 };
 };
 const spotOf = (id) => { const f = g.people[id].floor; return [SPOTS[R.housed(g, f).indexOf(id)][0], base(f)]; };
 const ease = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
@@ -222,9 +225,28 @@ const steady = (dt) => {
   scope.hold = i < 0 || !scope.spy || i !== scope.aim ? 0 : scope.hold + dt / 0.8; scope.aim = i; if (scope.hold >= 1) { scope.hold = 0; scope.spy(i); }
 };
 
+const letterOf = (m) => (m.to === 'seven' ? SEVENTH.find((x) => x.id === g.old[m.n - 1]) : { ...CAST[m.to].letter, opened: m.opened, kind: 'letter', by: 'reader', title: `To ${CAST[m.to].name}` });
+const side = (n, which) => { // drawn once for each letter
+  const m = g.mail[n], k = `${m.to}${m.n ?? ''}${m.opened}${which}`; if (!post.sides.has(k)) { const [el, c] = canvas(...LETTER, 2); c.translate(LETTER[0] / 2, LETTER[1] / 2); drawLetter(c, 300 + k.length * 7 + (m.n ?? m.to.charCodeAt(0)), letterOf(m), which); post.sides.set(k, el); } return post.sides.get(k);
+};
+const LAMP = () => (narrow() ? [800, 440, 0.62, 118] : [800, 330, 1.06, 165]); // where the letter lies, its size, and how far the lamp reaches
+const paintPost = (t, still) => {
+  const [x, y, k, reach] = LAMP(), ease = (v, to, by) => v + (to - v) * (still ? 1 : by), [w, h] = LETTER; post.turn = ease(post.turn, post.back ? 1 : 0, 0.16); post.slide = ease(post.slide, 0, 0.14); for (const i of [0, 1]) post.at[i] = ease(post.at[i], post.to[i], 0.12);
+  ctx.drawImage(picture('desk'), 0, 0, W, H); if (!g.mail[post.i]) return;
+  const card = (n, dx, dy, a, flip = 1, which = 'front') => { ctx.save(); ctx.translate(x + dx, y + dy); ctx.rotate(a); ctx.scale(k * flip, k); ctx.fillStyle = 'rgba(8,4,14,.4)'; ctx.fillRect(-w / 2 + 22, -h / 2 + 28, w - 24, h - 28); ctx.drawImage(side(n, which), -w / 2, -h / 2, w, h); ctx.restore(); };
+  g.mail.forEach((_, n) => { if (n !== post.i) card(n, 34 + 16 * ((n - post.i + g.mail.length) % g.mail.length), 26 + 12 * n, 0.07 + 0.05 * n); });
+  const flip = Math.abs(1 - post.turn * 2), a = -0.02 + (still ? 0 : Math.sin(t * 0.7) * 0.004); card(post.i, post.slide * 900, post.slide * -60, a + post.slide * 0.4, Math.max(0.02, flip), post.turn > 0.5 ? 'back' : 'front');
+  if (!post.lamp) return;
+  ctx.fillStyle = 'rgba(8,6,20,.62)'; ctx.fillRect(0, 0, W, H); const [lx, ly] = [x + post.at[0], y + post.at[1]], flame = reach * (still ? 1 : 1 + Math.sin(t * 13) * 0.012 + Math.sin(t * 5) * 0.015);
+  glow(ctx, lx, ly, reach * 2, 'rgba(255,176,84,.55)'); ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, flame, 0, 7); ctx.clip(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(k, k); ctx.drawImage(side(post.i, 'inside'), -w / 2, -h / 2, w, h); ctx.restore();
+  const e = ctx.createRadialGradient(lx, ly, flame * 0.35, lx, ly, flame); e.addColorStop(0, 'rgba(255,240,190,.28)'); e.addColorStop(0.7, 'rgba(120,60,20,.06)'); e.addColorStop(1, 'rgba(8,6,20,.72)'); ctx.fillStyle = e; ctx.beginPath(); ctx.arc(lx, ly, flame, 0, 7); ctx.fill();
+};
+// Keep the light on the middle of the letter for a moment and you can make out the words.
+const readThrough = (dt) => { const m = g.mail[post.i], near = post.lamp && m && !m.lit && Math.hypot(post.at[0], post.at[1] * 1.6) < LAMP()[3] * 0.6; post.hold = near ? post.hold + dt : 0; if (post.hold > 0.7) { m.lit = true; post.hold = 0; save(); play('fine'); desk(); } };
+
 const frame = (ms) => {
   const t = ms / 1000, dt = Math.min(0.05, t - before), still = calm.matches, boil = still ? 0 : Math.floor(t * 7); before = t;
-  if (stage.place === 'scope') steady(dt);
+  if (stage.place === 'scope') steady(dt); else if (stage.place === 'post') readThrough(dt);
   if (stage.place === 'room') { move(t, dt); place(); if (me.step !== null || me.busy) stand(still ? 0 : t, 40 + boil % 3); }
   if (boil !== lastBoil) { lastBoil = boil; redraw(still ? 0 : t, boil); }
   heat += ((stage.place === 'lobby' && stage.who ? stage.heat : 0) - heat) * Math.min(1, dt * 2);
@@ -233,7 +255,7 @@ const frame = (ms) => {
   const z = 1.03 + zoom * (upstairs ? 1.2 : 1.47), aim = Math.min(1, zoom), fx = W / 2 + (740 - W / 2) * aim, fy = H / 2 + (feet - tall * (upstairs ? 1.12 : 1) - H / 2) * aim, fit = fitted(), d = view.width / innerWidth;
   const layer = (c, depth, draw) => { c.save(); if (c === ctx) { c.translate(W / 2 - cam[0] * 16 * depth, H / 2 - cam[1] * 8 * depth); c.scale(z, z); c.translate(-fx, -fy); } draw(c); c.restore(); };
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = stage.place === 'house' ? '#1c4552' : '#0b1016'; ctx.fillRect(0, 0, view.width, view.height); if (stage.place === 'house') { ctx.fillStyle = '#6f8095'; ctx.fillRect(0, 0, view.width, view.height * 0.25); } ctx.setTransform(fit.s * d, 0, 0, fit.s * d, fit.x * d, fit.y * d);
-  if (stage.place === 'lobby') paintLobby(t, still, layer); else if (stage.place === 'shot') paintShot(t, still); else if (stage.place === 'house') paintHouse(t, still, layer); else if (stage.place === 'room') paintRoom(t, still, layer); else if (stage.place === 'tv') paintTv(t, still, layer); else if (stage.place === 'scope') paintScope(t, still); else paintLanding(t, still, layer);
+  if (stage.place === 'lobby') paintLobby(t, still, layer); else if (stage.place === 'shot') paintShot(t, still); else if (stage.place === 'house') paintHouse(t, still, layer); else if (stage.place === 'room') paintRoom(t, still, layer); else if (stage.place === 'tv') paintTv(t, still, layer); else if (stage.place === 'scope') paintScope(t, still); else if (stage.place === 'post') paintPost(t, still); else paintLanding(t, still, layer);
   if (stage.place === 'lobby' && zoom < 0.98) { ctx.save(); ctx.globalAlpha = 1 - zoom; ctx.translate(W / 2 - cam[0] * 46, H / 2 - cam[1] * 20); ctx.scale(1 + zoom, 1 + zoom); ctx.drawImage(near, -W / 2 - 100, -H / 2 - 60); ctx.restore(); }
   if (stage.place === 'lobby' && heat > 0.02) { // the walls close in, in time with the heart
     const e = ctx.createRadialGradient(760, 430, 520 - heat * 230 + (still ? 0 : Math.sin(t * (5 + heat * 5)) * 14 * heat), 760, 430, 980 - heat * 160); e.addColorStop(0, 'rgba(20,2,10,0)'); e.addColorStop(1, `rgba(20,2,10,${0.85 * heat})`); ctx.fillStyle = e; ctx.fillRect(-100, -100, W + 200, H + 200);
@@ -270,7 +292,7 @@ const tell = (list, done, i = 0) => {
 const save = () => { try { if (g.phase === 'over') localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, JSON.stringify(g)); } catch { /* private window: play without saving */ } };
 const read = (k, other) => { try { return JSON.parse(localStorage.getItem(k)) ?? other; } catch { return other; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
-const load = () => { const old = read(SAVE, null); return old && { ...old, rings: old.rings ?? R.RINGS }; };
+const load = () => read(SAVE, null);
 const when = () => { $('when').textContent = !g ? '' : g.phase === 'night' ? `Night ${g.night}. ${g.queue.length} at the gate` : g.phase === 'day' ? `Day ${g.night}. ${g.hours} ${g.hours === 1 ? 'hour' : 'hours'} left` : ''; };
 
 const seenText = (id, sign) => CHECK_TEXT[sign][g.people[id].seen[sign]];
@@ -340,7 +362,7 @@ const dawn = () => cut(() => {
 });
 
 // ---------- papers ----------
-const ALL = [...LOG, ...PAPERS], found = () => read(FOUND, []);
+const ALL = [...LOG, ...PAPERS, ...SEVENTH], found = () => read(FOUND, []);
 const sheet = (p) => { $('paper').className = p.kind; $('papername').textContent = p.title; $('papertext').replaceChildren(...p.text.map((x) => { const e = document.createElement('p'); e.textContent = x; return e; })); };
 const drop = (list, done) => { // something has been left in the lift
   const p = typeof list[0] === 'string' ? ALL.find((x) => x.id === list[0]) : list[0], fresh = !found().includes(p.id);
@@ -352,7 +374,7 @@ const drop = (list, done) => { // something has been left in the lift
 const roomOf = (f) => (f === 0 ? 'lounge' : f === 5 ? 'terrace' : `floor${f}`), once = (id) => { if (!g.used.includes(id)) g.used.push(id); save(); };
 const guestAt = (door) => R.housed(g, MAP[stage.room].lift)[door === 'doorA' ? 0 : 1];
 const JOBS = { cook: () => `Cook for ${R.housed(g).length}`, bags: () => 'Carry sandbags to the gate', generator: () => 'Get the generator ready' };
-const NAMES = { left: () => ({ kitchen: '← Kitchen', reception: '← Reception' })[MAP[stage.room].left], right: () => ({ reception: 'Reception →', lounge: 'Lounge →' })[MAP[stage.room].right], lift: () => 'Lift', wireless: () => 'Wireless', lost: () => 'Look in the cupboard', newspaper: () => 'Newspaper', phone: () => 'Telephone', tv: () => 'Television', scope: () => 'Telescope' };
+const NAMES = { left: () => ({ kitchen: '← Kitchen', reception: '← Reception' })[MAP[stage.room].left], right: () => ({ reception: 'Reception →', lounge: 'Lounge →' })[MAP[stage.room].right], lift: () => 'Lift', wireless: () => 'Wireless', lost: () => 'Look in the cupboard', post: () => (g.mail.length ? `Letters (${g.mail.length})` : 'No letters'), newspaper: () => 'Newspaper', phone: () => 'Telephone', tv: () => 'Television', scope: () => 'Telescope' };
 const label = (id) => {
   if (JOBS[id]) return g.done[id] ? 'Done for today' : `${JOBS[id]()}: ${R.JOBS[id]} ${R.JOBS[id] === 1 ? 'hour' : 'hours'}`;
   if (id.startsWith('door')) { const who = guestAt(id); return who ? CAST[who].short : 'Empty room'; }
@@ -367,8 +389,8 @@ const ready = (line, note = '') => {
   document.body.classList.add('roam'); me.on = true; when(); save(); say(line, note);
   offer([['Things to do', plans], ['Open the gate', () => { if (R.startNight(g)) { save(); cut(nightfall); } }, { off: R.wet(g).length }]]);
   $('tags').replaceChildren(...Object.keys(MAP[stage.room].spots).map((id) => {
-    const b = document.createElement('button'); b.textContent = label(id); b.dataset.spot = id; b.disabled = JOBS[id] ? !R.canDo(g, id) : id.startsWith('door') && !guestAt(id);
-    b.classList.toggle('new', ['wireless', 'lost', 'newspaper', 'phone', 'tv', 'scope'].includes(id) && !g.used.includes(id));
+    const b = document.createElement('button'); b.textContent = label(id); b.dataset.spot = id; b.disabled = JOBS[id] ? !R.canDo(g, id) : (id.startsWith('door') && !guestAt(id)) || (id === 'post' && !g.mail.length);
+    b.classList.toggle('new', ['wireless', 'lost', 'newspaper', 'phone', 'tv', 'scope', 'post'].includes(id) && !g.used.includes(id));
     b.onclick = () => { b.blur(); if (me.on) { me.to = MAP[stage.room].spots[id][0]; me.then = () => use(id); } }; return b;
   })); place();
 };
@@ -382,13 +404,42 @@ const use = async (id) => {
     if (!R.work(g, id)) return; me.on = false; me.busy = true; hush(); offer([]); $('tags').replaceChildren(); when(); save(); play(id === 'cook' ? 'paper' : 'ride'); await wait(2400); if (stage.place !== 'room') return;
     me.busy = false; play('fine'); ready('', DONE[id]); return speak([ME, DONE[id]]);
   }
-  once(id);
+  const fresh = !g.used.includes(id); once(id);
+  if (id === 'post') return cut(() => { if (fresh) speak([ME, SACK[d]]); sort(0, fresh ? SACK[d] : undefined); });
   if (id === 'phone') { play('bell'); ready(`“${CALLS[d][0]}”`, 'Then only the sound of water, listening.'); return speak(['caller', CALLS[d][0]]); }
   if (id === 'wireless') { const r0 = RADIO[d][g.air]; ready(`“…${r0.say}…”`, r0.aside); return speak(['radio', r0.say], [ME, r0.aside]); }
   if (id === 'lost') { me.on = false; $('tags').replaceChildren(); return drop([g.papers[d]], () => ready('')); }
   if (id === 'newspaper') return press(0);
   if (id === 'tv') return cut(watch);
   if (id === 'scope') return cut(look);
+};
+// The sorting desk. `line` is something to say before the usual words.
+const sort = (i, line) => { Object.assign(post, { i, back: false, turn: 0, slide: 1, lamp: false, hold: 0 }); set({ place: 'post', who: null, zoom: 0 }); desk(line); };
+const cityOf = (to) => (to === 'seven' ? '' : CAST[to].from.split(',')[0]);
+const desk = (line) => {
+  when(); const m = g.mail[post.i], leaveIt = ['Leave the desk', () => { post.sides.clear(); cut(() => roam('reception', MAP.reception.spots.post[0])); }, { look: 'wide' }]; if (!m) { say('The sack is empty.'); return offer([leaveIt]); }
+  const x = letterOf(m), old = m.to === 'seven', n = g.mail.length, note = old ? `An old one, for ${x.name}. There is no seventh floor. There is a letter for it, though.` : m.lit ? `Through the paper: “…${x.glimpse}…”` : post.lamp ? 'Move the light about until you can make out some words.' : 'The name has run. The stamp and the postmark have not, and the register says where everyone is from.';
+  say(line ?? (n > 1 ? `Letter ${post.i + 1} of ${n}.` : 'The last letter.'), note);
+  const lamp = () => { post.lamp = !post.lamp; Object.assign(post, { back: false, hold: 0, at: [250 * LAMP()[2], 150 * LAMP()[2]], to: [230 * LAMP()[2], 130 * LAMP()[2]] }); play(post.lamp ? 'tick' : 'paper'); desk(); };
+  offer([n > 1 && ['Next letter', () => { play('paper'); sort((post.i + 1) % n); }], ['Turn it over', () => { play('paper'); post.lamp = false; post.back = !post.back; desk(); }, n > 1 ? {} : { look: 'wide' }],
+    !old && [post.lamp ? 'Take the lamp away' : 'Hold it to the lamp', lamp], [old ? 'Read it' : m.opened ? 'Read it again' : 'Open it', () => (old || m.opened ? unfold() : unseal()), { look: old ? 'wide' : m.opened ? '' : 'grave' }],
+    old ? [g.guard ? 'The lift has gone up once today' : `Send it up to seven: ${R.UP} hours`, () => up(), { off: !R.canSendUp(g, post.i), look: 'wide' }] : [R.housed(g).length ? 'Give it to someone: 1 hour' : 'Nobody here to give it to', give, { off: !R.canGive(g, post.i) || !R.housed(g).length, look: 'wide' }], leaveIt]);
+};
+const unseal = () => { say('', 'Once it is open, whoever it belongs to will know.'); offer([['Open it', () => { g.mail[post.i].opened = true; save(); unfold(); }, { look: 'grave' }], ['Leave it shut', () => desk()]]); };
+const unfold = () => {
+  const x = letterOf(g.mail[post.i]); if (x.id && !found().includes(x.id)) keep(FOUND, [...found(), x.id]);
+  post.lamp = false; sheet(x); play('paper'); speak(...x.text.map((l) => [x.by, l])); $('paper').showModal(); $('paper').onclose = () => { $('paper').onclose = null; hush(); desk(); };
+};
+const up = async () => { if (!R.sendUp(g, post.i)) return; save(); when(); offer([]); post.slide = 0; say('', ''); play('ride'); feel('uneasy', 8); await cut(() => { post.sides.clear(); set({ place: 'house', who: null, zoom: 0, car: 5 }); carX = base(0); say(UP); speak([ME, UP]); play('bell'); offer([['Go back to the desk', () => cut(() => sort(0)), { look: 'wide' }]]); }); };
+const give = () => { post.lamp = false; say('Who is it for?', 'Sitting with someone while they read takes an hour.'); offer([...R.housed(g).map((id) => [`${CAST[id].short}, floor ${g.people[id].floor}`, () => hand(post.i, id)]), ['Back', () => desk(), { look: 'wide' }]]); };
+const REPLY = { not: () => NOT_MINE, all: () => ALL_MINE, opened: () => OPENED, glad: (id) => CAST[id].letter.glad, wrong: (id) => CAST[id].letter.wrong };
+const hand = (i, id) => {
+  const how = R.give(g, i, id); if (!how) return; save(); post.sides.clear(); const said = REPLY[how](id);
+  play('knock'); return cut(() => {
+    set({ place: 'floor', who: id, zoom: 0.35 }); when(); play('paper'); if (how === 'glad') feel('relieved'); else if (how === 'opened') feel('sad');
+    say(said, { glad: GIFT[R.GIFTS[id]], not: 'They hand it back to you.', opened: 'They take it in, and shut the door sooner than they need to.' }[how] ?? 'They hold it in both hands, very still.'); speak([id, said]);
+    offer([['Stay and talk', () => visit(id)], ['Leave', () => cut(home(id))], g.mail.length && ['Back to the letters', () => cut(() => sort(0)), { look: 'wide' }]]);
+  });
 };
 const board = (from) => {
   set({ place: 'house', who: null, zoom: 0, car: from }); carX = base(Math.min(5, from)); say('', 'Where to?');
@@ -408,7 +459,7 @@ const look = () => {
 };
 const press = (n) => { // the newspaper, a page at a time
   const pages = NEWSPAPER[g.night - 1], p = pages[n], add = (tag, text, name = '') => { const e = document.createElement(tag); e.textContent = text; e.className = name; return e; };
-  me.on = false; $('paper').className = 'news'; $('papername').textContent = 'The Evening Dispatch'; const inside = [add('p', `Bombay, July 1972. Page ${n + 1}. Price: 20 paise`, 'date'), add('h3', p.head)];
+  me.on = false; $('paper').className = 'news'; $('papername').textContent = 'The Evening Dispatch'; const inside = [add('p', `Sevenholm, July 1972. Page ${n + 1}. Price: 2 crowns`, 'date'), add('h3', p.head)];
   if (p.picture) { const f = add('figure', ''), pic = photograph(p.picture); pic.setAttribute('role', 'img'); pic.setAttribute('aria-label', p.caption); f.append(pic, add('figcaption', p.caption)); inside.push(f); }
   inside.push(add('p', p.lead)); const bits = add('div', '', 'bits'); for (const [h, x] of p.bits) { const b = add('section', ''); b.append(add('h4', h), add('p', x)); bits.append(b); } inside.push(bits);
   if (pages.length > 1) inside.push(button(n ? 'Back to the front page' : 'Turn the page', () => { play('paper'); press(n ? 0 : 1); }));
@@ -419,24 +470,25 @@ const place = () => {
   for (const b of $('tags').children) { const id = b.dataset.spot, [x, high] = MAP[stage.room].spots[id], y = b === near ? Math.min(high, 300) : high, at = f.x + (W / 2 - cam[0] * 8 + (x - W / 2) * 1.03) * f.s, half = b.offsetWidth / 2 + 8; // the ways out stay in sight
     b.style.left = `${id === 'left' || id === 'right' ? Math.max(half, Math.min(innerWidth - half, at)) : at}px`; b.style.top = `${f.y + (H / 2 - cam[1] * 4 + (y - H / 2) * 1.03) * f.s}px`; b.classList.toggle('near', b === near); }
 };
-const PLACES = [['newspaper', 'reception', 'Read the newspaper'], ['wireless', 'reception', 'Listen to the wireless'], ['phone', 'reception', 'Answer the telephone'], ['lost', 'reception', 'Search the lost property'], ['tv', 'lounge', 'Watch the television'], ['scope', 'terrace', 'Look through the telescope'], ['cook', 'kitchen', 'Cook, so that guests will talk'], ['bags', 'reception', 'Carry sandbags to the gate'], ['generator', 'terrace', 'Get the generator ready']];
+const PLACES = [['newspaper', 'reception', 'Read the newspaper'], ['wireless', 'reception', 'Listen to the wireless'], ['phone', 'reception', 'Answer the telephone'], ['lost', 'reception', 'Search the lost property'], ['post', 'reception', 'Sort the letters'], ['tv', 'lounge', 'Watch the television'], ['scope', 'terrace', 'Look through the telescope'], ['cook', 'kitchen', 'Cook, so that guests will talk'], ['bags', 'reception', 'Carry sandbags to the gate'], ['generator', 'terrace', 'Get the generator ready']];
 const plans = () => { // everything there is to do today, and a short cut to each
   const list = make('div', 'list', ...PLACES.map(([id, room, text]) => {
     const done = JOBS[id] ? g.done[id] : g.used.includes(id), cost = JOBS[id] ? `${R.JOBS[id]} ${R.JOBS[id] === 1 ? 'hour' : 'hours'}` : 'free', b = button('', () => { $('book').close(); cut(() => roam(room, MAP[room].spots[id][0])); });
-    b.className = 'todo'; b.append(make('span', '', text), make('span', '', done ? 'Done' : `${room[0].toUpperCase()}${room.slice(1)}, ${cost}`)); b.disabled = JOBS[id] && !R.canDo(g, id); return b;
+    b.className = 'todo'; b.append(make('span', '', text), make('span', '', done ? 'Done' : `${room[0].toUpperCase()}${room.slice(1)}, ${cost}`)); b.disabled = JOBS[id] ? !R.canDo(g, id) : id === 'post' && !g.mail.length; return b;
   }));
   book('Things to do today', make('p', '', `You have ${g.hours} ${g.hours === 1 ? 'hour' : 'hours'} left. Checking a guest in their room takes one hour. Pick something to go there.`), list);
 };
 const home = (id) => { const f = g.people[id].floor; return () => (f ? roam(roomOf(f), MAP[roomOf(f)].spots[R.housed(g, f).indexOf(id) === 1 ? 'doorB' : 'doorA'][0]) : roam('lounge', LIFT)); };
 const chat = (id) => {
-  const w = R.testimony(g, id), p = g.people[id], parts = [CAST[id].day[(g.night - 1) % 2], p.pressed === 'hurt' && g.kills.length > 0 && SULK, w && (g.done.cook ? HEARD[w.heard] : HUNGRY), id === 'aaji' && CAT[g.cat ?? 0]].filter(Boolean);
+  const w = R.testimony(g, id), p = g.people[id], parts = [CAST[id].day[(g.night - 1) % 2], p.pressed === 'hurt' && g.kills.length > 0 && SULK, w && (g.done.cook ? HEARD[w.heard] : HUNGRY), id === 'granny' && CAT[g.cat ?? 0]].filter(Boolean);
   return [parts.join(' '), [w && g.done.cook && `About the night ${CAST[w.victim].short} was taken.`, p.night === g.night && `${CAST[id].short} came in last night.`].filter(Boolean).join(' '), parts];
 };
 const visit = (id, line, note = '') => {
   when(); if (line === undefined) { const c = chat(id); [line, note] = c; speak(...c[2].map((x) => [id, x])); } say(line, note);
   offer([...checks(id, (l, n) => visit(id, l, n), g.hours < 1), [stage.zoom ? 'Step back' : 'Look closer', () => { set({ zoom: stage.zoom ? 0 : 1 }); visit(id, $('line').textContent, $('note').textContent); }],
-    ['Move them', () => { set({ zoom: 0 }); const now = [$('line').textContent, $('note').textContent]; chooseFloor(id, (f) => { R.move(g, id, f); save(); play('ride'); cut(home(id)); }, () => visit(id, ...now)); }], ['Send them down', () => sure(id), { look: 'grave' }], ['Leave', () => cut(home(id)), { look: 'wide' }]]);
+    ['Move them', () => { set({ zoom: 0 }); const now = [$('line').textContent, $('note').textContent]; chooseFloor(id, (f) => { R.move(g, id, f); save(); play('ride'); cut(home(id)); }, () => visit(id, ...now)); }], ['Send them down', () => sure(id), { look: 'grave' }], g.mail.some((_, i) => R.canGive(g, i)) && ['Give them a letter: 1 hour', () => pickLetter(id)], ['Leave', () => cut(home(id)), { look: g.mail.some((_, i) => R.canGive(g, i)) ? '' : 'wide' }]]);
 };
+const pickLetter = (id) => { say('Which letter?', 'You know them by their postmarks.'); offer([...g.mail.map((m, i) => R.canGive(g, i) && [`The one from ${cityOf(m.to)}`, () => hand(i, id)]), ['Back', () => visit(id), { look: 'wide' }]]); };
 const sure = (id) => { say('', `Send ${CAST[id].short} down to the water? If you are wrong, the others will stop helping you, and every day will be an hour shorter.`); offer([['Send them down', () => sendDown(id), { look: 'grave' }], ['No', () => visit(id)]]); };
 const sendDown = async (id) => {
   let said;
@@ -462,7 +514,7 @@ const finale = () => {
   const ghosts = Object.keys(g.people).filter((id) => { const p = g.people[id]; return !p.fake && ['killed', 'refused', 'sent'].includes(p.status); });
   tell([[SEVEN[0]], [SEVEN[1], undefined, () => play('ride')]], () => cut(() => {
     play('bell'); set({ place: 'seven', ghosts });
-    tell([[SEVEN[2]], [LOST[ghosts.length ? 1 : 0]], [LAST[0]]], () => drop([LOG[2]], () => tell([[LAST[1]], ...g.report.map(news)], () => tally('End of the third night.'))));
+    tell([[SEVEN[2]], [LOST[ghosts.length ? 1 : 0]], [LAST[0]]], () => drop([LOG[2]], () => tell([[LAST[1]], ...(g.up.length ? [[HOOK[g.up.length]]] : []), ...g.report.map(news)], () => tally('End of the third night.'))));
   }));
 };
 
@@ -477,15 +529,15 @@ const portrait = (id) => { const [el, c] = canvas(150, 160, 2), v = VISITORS[id]
 const whereabouts = (id) => { const p = g.people[id]; return p.status === 'in' ? `On floor ${p.floor}` : p.status === 'killed' ? 'Taken in the night' : p.status === 'refused' ? 'Turned away' : p.status === 'safe' ? 'On the cinema roof' : p.status === 'sent' ? 'Sent back down' : R.visitor(g) === id ? 'At the gate now' : 'Not seen yet'; };
 const register = (id) => {
   const c = CAST[id], p = g.people[id], seen = Object.keys(p.seen), list = (items) => make('ul', '', ...items.map((x) => make('li', '', x)));
-  const person = make('div', 'person', portrait(id), make('div', '', make('h3', '', c.name), make('p', 'where', `${c.room ? `Room ${c.room}` : 'Known at the gate'}. ${whereabouts(id)}.`)));
+  const person = make('div', 'person', portrait(id), make('div', '', make('h3', '', c.name), make('p', 'where', `From ${c.from}. ${c.room ? `Room ${c.room}` : 'Known at the gate'}. ${whereabouts(id)}.`)));
   const names = make('div', 'names', ...byName.map((n) => { const b = button(CAST[n].short, () => register(n)); if (n === id) b.setAttribute('aria-current', 'true'); return b; }));
-  book('Register', names, person, make('h4', '', 'What is known'), list(c.book), make('h4', '', 'What you have seen'), list(seen.length ? seen.map((x) => { const e = make('span', p.seen[x], seenText(id, x)); return e; }) : ['Nothing yet']));
+  book('Register', names, person, make('h4', '', 'What is known'), list(c.book), make('h4', '', 'What you have seen'), list(seen.length || p.letters ? [...seen.map((x) => make('span', p.seen[x], seenText(id, x))), ...(p.letters ?? []).map((l) => `Given the letter from ${cityOf(l.to)}. ${REPLY[l.how](id)}`)] : ['Nothing yet']));
 };
 $('open').onclick = () => { play('paper'); register(stage.who ?? R.visitor(g) ?? R.housed(g)[0] ?? byName[0]); };
 const papers = () => {
   const have = found(), list = document.createElement('div'); list.className = 'list';
   list.append(...ALL.map((p) => { const b = button(have.includes(p.id) ? p.title : 'Not found yet', () => { sheet(p); $('paper').showModal(); play('paper'); speak(...p.text.map((x) => [p.by, x])); $('paper').onclose = () => { $('paper').onclose = null; hush(); }; }); b.disabled = !have.includes(p.id); return b; }));
-  book('Papers', entry(`${have.length} of ${ALL.length} found. Look in the lift and in the lost property cupboard.`), list);
+  book('Papers', entry(`${have.length} of ${ALL.length} found. Look in the lift, in the lost property cupboard and in the post.`), list);
 };
 const slider = (name, k) => { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = name; Object.assign(i, { type: 'range', min: 0, max: 1, step: 0.1, value: volume[k] }); i.oninput = () => { setVolume(k, +i.value); keep(SET, { ...volume, auto: auto.on }); }; i.onchange = () => { if (k === 'voice') speak([ME, WHY]); else if (k === 'sound') play('bell'); }; l.append(i); return l; };
 const tick = (name) => { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = name; i.type = 'checkbox'; i.checked = auto.on; i.onchange = () => { auto.on = i.checked; keep(SET, { ...volume, auto: auto.on }); }; l.append(i); return l; };
@@ -499,6 +551,7 @@ const begin = () => {
   front(false); $('open').hidden = true; g = R.newGame(Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9, Object.keys(CAST)); level = 0;
   // The story varies between games: which broadcast is on the air, and which papers turn up. Unseen ones come first.
   const seen = found(), mix = PAPERS.map((p, i) => [seen.includes(p.id) * 10 + ((g.seed * (i + 3)) % 97) / 97, p.id]).sort((x, y) => x[0] - y[0]); g.air = g.seed % 2; g.papers = mix.slice(0, 2).map((x) => x[1]);
+  g.old = SEVENTH.map((p, i) => [seen.includes(p.id) * 10 + ((g.seed * (i + 5)) % 89) / 89, p.id]).sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1]);
   const shots = [shot('outside', [800, 420, 1.05], [900, 440, 1.3], 11), shot('map', [800, 300, 1.25], [800, 560, 1.7], 12), shot('outside', [1100, 250, 2.1], [1100, 640, 2.3], 12), shot('house', [800, 330, 1.4], [800, 200, 2], 11), { place: 'lobby', shot: null }];
   $('title').hidden = true; tell(INTRO.map((x, n) => [x, undefined, () => { const o = shots[n]; if (o.shot) o.shot.since = before; set(o); }]), () => { set({ place: 'lobby', shot: null }); save(); $('open').hidden = false; arrive(); });
 };
@@ -511,21 +564,23 @@ const title = () => {
     ['New game', () => { if (!old) return fresh(); say('', 'This replaces your saved game.'); offer([['Start again', fresh, { look: 'grave' }], ['Back', title]]); }], ['How to play', how], [`Papers, ${have} of ${ALL.length}`, papers], ['Settings', settings], ['Credits', credits]]);
 };
 for (const [k, v] of Object.entries(read(SET, {}))) if (k in volume && v >= 0 && v <= 1) volume[k] = v; else if (k === 'auto') auto.on = v === true;
+const shine = (px, py) => { const [x, y, k] = LAMP(); post.to = [Math.max(-330 * k, Math.min(330 * k, px - x)), Math.max(-220 * k, Math.min(220 * k, py - y))]; };
 const WAY = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 };
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (stage.place === 'room' && WAY[e.key]) { e.preventDefault(); me.key = WAY[e.key]; me.to = me.then = null; }
   if (stage.place === 'room' && me.on && !e.repeat && ['e', 'E', 'ArrowUp'].includes(e.key)) { const b = closest(); if (b) use(b.dataset.spot); }
+  if (stage.place === 'post' && post.lamp) { const d = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -45], ArrowDown: [0, 45] }[e.key], [x, y] = LAMP(); if (d) { e.preventDefault(); shine(x + post.to[0] + d[0], y + post.to[1] + d[1]); } }
   if (stage.place === 'scope') { const [x, y] = scope.to, d = { ArrowLeft: [-90, 0], ArrowRight: [90, 0], ArrowUp: [0, -70], ArrowDown: [0, 70] }[e.key]; if (d) { e.preventDefault(); scope.point(x + d[0], y + d[1]); } }
 });
 addEventListener('keyup', (e) => { if (WAY[e.key] === me.key) me.key = 0; }); addEventListener('blur', () => { me.key = 0; });
 view.addEventListener('pointerdown', (e) => {
   const f = fitted(), x = (e.clientX - f.x) / f.s, y = (e.clientY - f.y) / f.s;
   if (stage.place === 'room' && me.on) { me.to = Math.max(50, Math.min(1550, W / 2 + (x - W / 2) / 1.03)); me.then = null; }
-  if (stage.place === 'scope') scope.point(x, y);
+  if (stage.place === 'scope') scope.point(x, y); else if (stage.place === 'post') shine(x, y);
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && g && !document.querySelector('dialog[open]')) { e.preventDefault(); $('menu').click(); } });
 const resize = () => { const d = Math.min(devicePixelRatio, 2, 2560 / innerWidth); view.width = innerWidth * d; view.height = innerHeight * d; place(); };
-addEventListener('resize', resize); addEventListener('pointermove', (e) => { if (stage.place === 'scope' && e.target === view) { const f = fitted(); scope.point((e.clientX - f.x) / f.s, (e.clientY - f.y) / f.s); } mouse = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; });
+addEventListener('resize', resize); addEventListener('pointermove', (e) => { if ((stage.place === 'scope' || stage.place === 'post') && e.target === view) { const f = fitted(); (stage.place === 'scope' ? scope.point : shine)((e.clientX - f.x) / f.s, (e.clientY - f.y) / f.s); } mouse = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; });
 if (location.hostname === '127.0.0.1') window.lift = { stage, set, me, get g() { return g; } };
 resize(); title(); loadVoices(); requestAnimationFrame(frame);

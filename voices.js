@@ -1,5 +1,5 @@
 // Who sounds like what, and every line that has to be recorded. After changing a line, run tools/make-voices.mjs.
-import { CAST, WHY, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY, PRESS, PRESSED, SULK } from './cast.js';
+import { CAST, WHY, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY, PRESS, PRESSED, SULK, NOT_MINE, ALL_MINE, OPENED } from './cast.js';
 import * as S from './story.js';
 
 // `mix` blends Kokoro voices. Pitch above 1 is lighter and younger.
@@ -11,10 +11,10 @@ export const VOICES = {
   bride: { mix: { bf_lily: 0.6, af_nicole: 0.4 }, speed: 0.9, pitch: 1.14 },
   doctor: { mix: { bf_emma: 1 }, speed: 0.98, pitch: 0.97 },
   constable: { mix: { am_puck: 1 }, speed: 0.98, pitch: 1.12 },
-  ustad: { mix: { am_santa: 1 }, speed: 0.9, pitch: 0.96 },
-  rosy: { mix: { bf_lily: 0.7, af_nicole: 0.3 }, speed: 0.95, pitch: 1 },
-  ganpat: { mix: { am_puck: 0.6, bm_fable: 0.4 }, speed: 0.98, pitch: 1.3 },
-  aaji: { mix: { bf_emma: 0.6, bf_lily: 0.4 }, speed: 0.82, pitch: 1.16, old: true },
+  musician: { mix: { am_santa: 1 }, speed: 0.9, pitch: 0.96 },
+  actress: { mix: { bf_lily: 0.7, af_nicole: 0.3 }, speed: 0.95, pitch: 1 },
+  porter: { mix: { am_puck: 0.6, bm_fable: 0.4 }, speed: 0.98, pitch: 1.3 },
+  granny: { mix: { bf_emma: 0.6, bf_lily: 0.4 }, speed: 0.82, pitch: 1.16, old: true },
   radio: { mix: { bm_fable: 1 }, speed: 0.98, pitch: 1.16, radio: true },
   anchor: { mix: { bf_lily: 0.5, bf_emma: 0.5 }, speed: 0.93, pitch: 1.04, set: true },
   caller: { mix: { af_nicole: 0.6, bf_lily: 0.4 }, speed: 0.9, pitch: 1.12, radio: true },
@@ -24,16 +24,17 @@ export const VOICES = {
 export const spoken = () => {
   const out = [], add = (who, ...lines) => { for (const l of lines.flat(9)) out.push([who, l]); };
   for (const [id, c] of Object.entries(CAST)) {
-    add(id, c.hello, c.why, c.fine, c.slip, c.day, c.sent, Object.values(EXCUSE), Object.values(HEARD), WATCHED[id], HUNGRY, SULK, Object.values(PRESSED[id]));
+    add(id, c.hello, c.why, c.fine, c.slip, c.day, c.sent, Object.values(EXCUSE), Object.values(HEARD), WATCHED[id], HUNGRY, SULK, Object.values(PRESSED[id]), NOT_MINE, ALL_MINE, OPENED, c.letter.glad, c.letter.wrong);
+    add('reader', c.letter.text);
     if (!c.q.startsWith('(')) add('liftman', c.q);
     add('liftman', c.floats, Object.values(ABOUT[id]));
   }
-  add('aaji', Object.values(CAT));
-  add('liftman', WHY, PRESS, S.INTRO, Object.values(S.NIGHT).map((n) => n[1]), S.RADIO.flat().map((r) => r.aside), S.SEVEN, S.LOST, S.LAST, S.BED, Object.values(S.NEWS), S.TAKEN, S.ALONE);
+  add('granny', Object.values(CAT));
+  add('liftman', WHY, PRESS, S.INTRO, Object.values(S.NIGHT).map((n) => n[1]), S.RADIO.flat().map((r) => r.aside), S.SEVEN, S.LOST, S.LAST, S.BED, Object.values(S.NEWS), S.TAKEN, S.ALONE, S.SACK, S.UP, Object.values(S.HOOK));
   add('liftman', S.NOSTATION, S.VIEW.flat().map((v) => v.say), Object.values(S.DONE), Object.values(S.EVENT).map(([a, b]) => [a, b.held, b.lost]));
   add('caller', S.CALLS); add('anchor', S.TV);
   add('radio', S.RADIO.flat().map((r) => r.say));
-  for (const p of [...S.LOG, ...S.PAPERS]) add(p.by, p.text);
+  for (const p of [...S.LOG, ...S.PAPERS, ...S.SEVENTH]) add(p.by, p.text);
   return out;
 };
 export const key = (who, line) => `${who}/${line}`;

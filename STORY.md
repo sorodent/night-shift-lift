@@ -1,9 +1,9 @@
 # The story (all spoilers)
 
 ## What happened
-- Bombay was seven islands, joined by filling in the sea. Hotel Sagar Mahal went up in 1901 on that fill. Every night the sea came back into the foundation pit.
-- On 3 July 1901 the sea wall gave way with seven men on the night shift below. The winchman told the contractor, Alcock, "back in five minutes" and took the lift down to fetch them. Nobody came up.
-- To avoid paying the families, Alcock wrote beside all eight names in the wage book: "gone up to seven". The dial, the letterboxes and the buttons skip 7, so that nobody would ask to see it.
+- Sevenholm is an invented port. It was seven islands, joined by filling in the sea, and people came from everywhere to live on it. Hotel Halcyon went up in 1901 on that fill. Every night the sea came back into the foundation pit.
+- On 3 July 1901 the sea wall gave way with seven men on the night shift below. They had come from seven countries, and the wage book had numbers for them, not names. The winchman told the contractor, Alcock, "back in five minutes" and took the lift down to fetch them. Nobody came up.
+- To avoid paying the families, Alcock wrote beside all eight numbers in the wage book: "gone up to seven". The dial, the letterboxes and the buttons skip 7, so that nobody would ask to see it.
 - The winchman is the liftman. He has run the lift ever since and does not know it. He does not age, or breathe.
 - The sea keeps what it is given, and it learned what people are from those seven. The visitors who are not people are its attempt to give them back. They want to go home, and the book says home is the seventh floor.
 
@@ -15,9 +15,11 @@ Each source has one job, so players learn what to trust.
 - **Residents** notice things about the liftman himself.
 
 ## Things found by day
-- **Television**: Bombay's first station opened on 2 October 1972, and the game is set in July. The set is showing something else. The newsreader is one of the sea's copies, and by the second day she stops hiding it.
+- **Television**: Sevenholm has no station until October, and the game is set in July. The set is showing something else. The newsreader is one of the sea's copies, and by the second day she stops hiding it.
 - **Newspaper**: true on day 1. On day 2 the press is under water and the seven have printed it themselves: the photograph has them and the winchman, 3 July 1901.
 - **Telephone**: the seven, ordering room service. Eight plates, because they count the winchman.
+- **The post**: true, and from real people. Guests' letters come from home: the postmark matches the register, the lamp shows a few words, and what someone says about their letter can be checked against it. An impostor takes any letter and gets it wrong.
+- **Letters to the seventh floor**: the families of the seven were told that they had moved upstairs. These letters hold the names that nobody wrote down. Sending one up earns a night's protection and puts a name over a hook at the end.
 - **Life rings**: two for the whole game. A person who catches one lives on the cinema roof; thrown to something that is not a person, it is wasted.
 - **Pressing**: accusing a visitor makes a mask slip only if you had already caught a wrong sign. Anyone else is hurt, and will not tell you later what they heard.
 - **Telescope**: what is really coming. The lift hanging over the sea is his own, where it really is.
