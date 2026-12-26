@@ -6,6 +6,9 @@ export const FLOORS = [1, 2, 3, 4], ROOMS = 2, NIGHTS = 3, PATIENCE = 3, HOURS =
 export const JOBS = { bags: 2, generator: 2, cook: 1 };
 export const CHECKS = ['eyes', 'teeth', 'hands', 'breath']; // learned in this order
 const VISITS = [3, 4, 3];
+// The seven men under the borrowed faces, and what each does for you once somebody has said his name.
+export const SOULS = ['manila', 'cork', 'smyrna', 'cape', 'canton', 'trieste', 'goa'];
+export const freed = (g, soul) => g.freed.includes(soul);
 // How each person thanks you for a letter that arrives unopened.
 export const GIFTS = { boy: 'hours', clerk: 'hours', doctor: 'hours', fisher: 'food', bride: 'food', porter: 'food', granny: 'food', constable: 'rings', musician: 'rings', actress: 'rings' };
 const WORTH = { hours: 2, food: 3, rings: 1 };
@@ -15,7 +18,7 @@ const pick = (g, list) => list[Math.floor(roll(g) * list.length)];
 const shuffle = (g, list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll(g) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export const newGame = (seed, ids) => {
-  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, hours: 0, food: FOOD, rings: RINGS, mail: [], up: [], guard: 0, done: {}, event: null, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [] };
+  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, hours: 0, food: FOOD, rings: RINGS, mail: [], up: [], guard: 0, done: {}, event: null, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [], freed: [], old: [] };
   roll(g);
   const order = shuffle(g, ids); let from = 0;
   const extra = pick(g, [1, 2]);
@@ -32,6 +35,9 @@ export const newGame = (seed, ids) => {
     }
   });
   g.queue = [...g.nights[0]]; const all = shuffle(g, TASKS); g.plan = [all.slice(0, 3), all.slice(3)];
+  // Old letters come up in the order you will need them: four for the men behind this game's faces, then the rest by boat.
+  const men = shuffle(g, SOULS), first = g.nights.map((here) => here.filter((id) => g.people[id].fake)); first.flat().forEach((id, i) => { g.people[id].soul = men[i]; });
+  const soul = (id) => g.people[id].soul, late = [...first[1].slice(1), ...first[2].slice(1)], day = [[first[0][0], first[1][0]], [first[2][0], late[0]]].map((two) => shuffle(g, two.map(soul))); g.old = [...day.flat(), ...men.slice(4)];
   return g;
 };
 
@@ -52,9 +58,10 @@ export const ask = (g, id, what) => {
 };
 // Accusing them. An impostor only cracks if you have already caught something wrong. Anyone else is hurt by it, and an
 // impostor you have nothing on will act just as hurt.
-export const canPress = (g, id) => { const p = g.people[id]; return visitor(g) === id && p.patience > 0 && !p.pressed && p.asked.length + Object.keys(p.seen).length > 0; };
+const inRoom = (g, id) => g.phase === 'day' && g.people[id].status === 'in' && g.hours > 0;
+export const canPress = (g, id) => { const p = g.people[id]; return ((visitor(g) === id && p.patience > 0) || inRoom(g, id)) && !p.pressed && p.asked.length + Object.keys(p.seen).length > 0; };
 export const press = (g, id) => {
-  if (!canPress(g, id)) return null; const p = g.people[id]; p.patience--;
+  if (!canPress(g, id)) return null; const p = g.people[id]; if (g.phase === 'day') g.hours--; else p.patience--;
   return (p.pressed = p.fake && (p.slipped || Object.values(p.seen).includes('bad')) ? 'crack' : 'hurt');
 };
 
@@ -65,6 +72,15 @@ export const check = (g, id, sign) => {
   else if (g.phase === 'day' && p.status === 'in') { if (g.hours < 1) return null; g.hours--; }
   else return null;
   return (p.seen[sign] = p.signs.includes(sign) ? 'bad' : 'ok');
+};
+
+// Saying a dead man's name to them. The right one frees him. A wrong one ends the conversation, and tells you nothing.
+const visitNow = (g) => `${g.phase}${g.night}`;
+export const canName = (g, id) => (visitor(g) === id || inRoom(g, id)) && g.people[id].tried !== visitNow(g);
+export const name = (g, id, soul) => {
+  if (!canName(g, id)) return null; const p = g.people[id], day = g.phase === 'day'; p.tried = visitNow(g); if (day) g.hours--;
+  if (!p.fake || p.soul !== soul) { if (!day) p.patience = 0; return 'no'; }
+  p.status = 'freed'; g.freed.push(soul); if (day && soul === 'cork') g.done.cook = true; if (day && soul === 'canton') g.hours++; if (!day) next(g); return 'yes';
 };
 
 const next = (g) => { g.queue.shift(); if (!g.queue.length) endNight(g); };
@@ -81,8 +97,8 @@ export const refuse = (g, id, ring = false) => {
 export const recall = (g, id) => { const p = g.people[id]; if (visitor(g) !== id || p.called) return false; p.called = true; p.patience = 0; return true; };
 
 const endNight = (g) => {
-  g.report = []; g.kills = [];
-  const company = humans(g).length;
+  g.report = []; g.kills = []; if (freed(g, 'smyrna')) g.guard++;
+  const company = humans(g).length + g.freed.length;
   for (const id of shuffle(g, housed(g).filter((i) => g.people[i].fake))) {
     const at = g.people[id].floor, guarded = (f) => (g.locked === f && at !== f) || housed(g, f).some((i) => i === 'constable' && !g.people[i].fake);
     const prey = humans(g).filter((i) => !guarded(g.people[i].floor)), far = (i) => Math.abs(g.people[i].floor - at);
@@ -105,16 +121,16 @@ const endNight = (g) => {
   const bad = [...new Set(fakes.map((i) => g.people[i].floor))], good = [...new Set(humans(g).map((i) => g.people[i].floor))].filter((f) => !bad.includes(f)), granny = g.people.granny;
   const avoids = granny?.fake ? good : bad;
   g.cat = avoids.length ? pick(g, avoids) : null;
-  if (g.night === NIGHTS) { g.over = 'seven'; g.phase = 'over'; return; }
+  if (g.night === NIGHTS) { g.phase = 'last'; return; }
   g.phase = 'day'; g.known = Math.min(CHECKS.length, g.known + 1);
   if (g.night === 2) g.flood = 1;
-  g.hours = Math.max(3, HOURS - g.wrong + (g.people.doctor?.status === 'in' ? 1 : 0)); g.done = {}; sortPost(g);
+  g.hours = Math.max(3, HOURS - g.wrong + (g.people.doctor?.status === 'in' ? 1 : 0) + (freed(g, 'canton') ? 1 : 0)); g.done = freed(g, 'cork') ? { cook: true } : {}; sortPost(g);
 };
 
-// The morning's post: one letter for somebody inside, one for somebody who is not, and one for the seventh floor.
+// The morning's post: one letter for somebody inside, one for somebody who is not, and two for the seventh floor.
 const sortPost = (g) => {
   const waiting = (list) => list.filter((id) => !g.people[id].mail && g.people[id].night <= g.night + 1), add = (list) => { if (!list.length) return; const to = pick(g, list); g.people[to].mail = true; g.mail.push({ to, opened: false }); };
-  add(waiting(housed(g))); add(waiting(Object.keys(g.people).filter((id) => g.people[id].status !== 'in'))); g.mail.push({ to: 'seven', n: g.night, opened: true });
+  add(waiting(housed(g))); add(waiting(Object.keys(g.people).filter((id) => g.people[id].status !== 'in'))); for (const n of [1, 2]) g.mail.push({ to: 'seven', n: (g.night - 1) * 2 + n, opened: true });
 };
 // Handing somebody a letter. Someone real wants only their own, and notices if it has been opened. An impostor takes
 // anything, and cannot say what is in it.
@@ -158,10 +174,11 @@ const EVENTS = { 2: ['surge', 'bags'], 3: ['blackout', 'generator'] };
 export const startNight = (g) => {
   if (g.phase !== 'day' || wet(g).length) return false;
   g.night++; g.phase = 'night'; g.queue = [...g.nights[g.night - 1]];
-  const [kind, job] = EVENTS[g.night]; g.event = { kind, held: !!g.done[job] };
+  const [kind, job] = EVENTS[g.night]; g.event = { kind, held: !!g.done[job] || freed(g, 'trieste') };
   if (!g.event.held && kind === 'surge') g.food = Math.max(0, g.food - 6);
   if (!g.event.held && kind === 'blackout') for (const id of g.queue) g.people[id].patience = PATIENCE - 1;
-  if (g.matches) { g.matches = false; g.extra = 1; for (const id of g.queue) g.people[id].patience++; }
+  g.extra = (g.matches ? 1 : 0) + (freed(g, 'goa') ? 1 : 0); g.matches = false; for (const id of g.queue) g.people[id].patience += g.extra;
+  if (freed(g, 'manila')) g.told = { night: g.night, n: g.queue.filter((id) => g.people[id].fake).length, by: 'manila' };
   return true;
 };
 
@@ -185,15 +202,24 @@ export const finish = (g, id, { win, got = 0 }, who) => {
 export const lock = (g, floor) => { if (g.phase !== 'day' || !openFloors(g).includes(floor)) return false; g.locked = floor; return true; };
 
 // Taking the boat out. If it goes over you lose what you found. If the tide brings you in, you lose the rest of the day.
-export const canRow = (g) => g.phase === 'day' && !g.done.boat && g.hours >= ROW;
-export const row = (g) => { if (!canRow(g)) return false; g.hours -= ROW; g.done.boat = true; return true; };
+export const rowing = (g) => (freed(g, 'cape') ? 1 : ROW);
+export const canRow = (g) => g.phase === 'day' && !g.done.boat && g.hours >= rowing(g);
+export const row = (g) => { if (!canRow(g)) return false; g.hours -= rowing(g); g.done.boat = true; return true; };
 export const land = (g, how, bag) => {
   if (how === 'tide') g.hours = 0;
   return (how === 'sunk' ? [] : bag).map((at) => {
     if (at === 'grocer') { g.food += 4; return { at }; }
     if (at === 'chemist') { g.matches = true; return { at }; }
-    if (at === 'post') { g.mail.push({ to: 'seven', n: g.night + 2, opened: true }); return { at }; }
+    if (at === 'post') { g.mail.push({ to: 'seven', n: g.night + 4, opened: true }); return { at }; }
     if (at === 'cinema') { const out = Object.keys(g.people).filter((id) => g.people[id].status === 'refused' && !g.people[id].fake); if (!out.length) { g.rings++; return { at }; } const id = pick(g, out); Object.assign(g.people[id], { status: 'safe', found: true }); return { at, id }; }
     const id = pick(g, g.nights[g.night]); g.people[id].trace = g.people[id].fake ? 'fake' : 'real'; return { at, id };
   });
 };
+
+// ---------- the last night ----------
+// Who is on the rope, and who is on the handle. Living guests and freed men pull with you. Anything still wearing a face pulls the other way.
+export const winch = (g) => ({ below: SOULS.filter((x) => !freed(g, x)), hands: humans(g).length + g.freed.length, drag: housed(g).length - humans(g).length, sure: g.up.map((n) => g.old[n - 1]) });
+export const ENDS = ['home', 'shift', 'below', 'street', 'again'], ENOUGH = 4;
+// What is left to choose once the water is at the winch. `up` are the men you wound up.
+export const ways = (g, up) => { const n = g.freed.length + up.length; return n === SOULS.length ? ['home', 'shift'] : n >= ENOUGH ? ['below', 'shift', 'street'] : ['again']; };
+export const decide = (g, up, how) => { if (g.phase !== 'last' || !ways(g, up).includes(how)) return false; g.raised = [...up]; g.over = how; g.phase = 'over'; return true; };

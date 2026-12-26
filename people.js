@@ -3,7 +3,7 @@ import { Pen, INK } from './paint.js';
 // Everyone stands with their feet at 0,0 and y going up as it gets more negative.
 const PALE = '#eadfc4';
 
-const eye = (g, x, y, rx, ry, { look = [0, 0], pupil = 3.6, s, lid = 0, skin }) => {
+export const eye = (g, x, y, rx, ry, { look = [0, 0], pupil = 3.6, s, lid = 0, skin }) => {
   if (s.truth) { g.dot(x, y, rx * 1.35, ry * 1.5); g.dot(x, y, rx * 0.95, ry * 1.1, '#e9fff4'); return; }
   g.dot(x, y + 2, rx + 5, ry + 6, 'rgba(40,16,44,.34)');
   g.dot(x, y, rx + 2, ry + 2); g.dot(x, y, rx, ry, PALE);
@@ -23,12 +23,12 @@ const mouth = (g, x, y, s, wide, shut) => {
   if (s.teeth === 'bad') { row(-5, 7); row(0.5, 8); row(6, 6); } else row(-5, 5);
 };
 // A fist until you ask to see the hands.
-const hand = (g, x, y, skin, s, n = 5) => {
+export const hand = (g, x, y, skin, s, n = 5) => {
   const bad = s.hands === 'bad', count = s.hands ? (bad ? 7 : n) : 0, len = bad ? 38 : 22;
   for (let i = 0; i < count; i++) { const a = Math.PI / 2 + (i - (count - 1) / 2) * (bad ? 0.36 : 0.42); g.limb([[x, y], [x + Math.cos(a) * len * 0.6, y + Math.sin(a) * len * 0.6], [x + Math.cos(a) * len, y + Math.sin(a) * len]], 4.6, skin); }
   g.dot(x, y, 10); g.dot(x, y, 7.5, 7.5, skin);
 };
-const turned = (g, x, y, a, draw) => { g.c.save(); g.c.translate(x, y); g.c.rotate(a); draw(); g.c.restore(); };
+export const turned = (g, x, y, a, draw) => { g.c.save(); g.c.translate(x, y); g.c.rotate(a); draw(); g.c.restore(); };
 
 const boy = (g, t, s) => {
   const skin = '#a8764f', coat = '#c9973a', b = Math.sin(t * 1.7);
@@ -268,7 +268,7 @@ export const VISITORS = {
 // `s` says what can be seen: eyes, teeth, hands and breath are 'ok' or 'bad' once looked at; drip is water running the wrong way; truth is the face in the water.
 export const drawVisitor = (ctx, id, t, s, seed) => {
   const v = VISITORS[id], g = new Pen(ctx, seed); v.draw(g, t, s);
-  if (s.truth) return;
+  if (s.truth || s.dry) return;
   for (let i = 0; i < 7; i++) {
     const way = s.drip ? -1 : 1, top = v.head + 20, fall = ((t * 0.55 + i * 0.37) % 1), x = [-66, 58, -40, 72, -80, 36, 48][i], y = s.drip ? -30 - fall * top : -top + fall * top;
     g.shape([[x, y - 11 * way], [x + 5.5, y + 2 * way], [x, y + 7 * way], [x - 5.5, y + 2 * way]], '#c4ecf0', { w: 2.2, shade: null });

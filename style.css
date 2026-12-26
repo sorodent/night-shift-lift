@@ -46,6 +46,7 @@ dialog em { font-style: normal; color: #8e2430; display: block; }
 .film #buttons button { font-size: 16px; border-color: #54606a; }
 .film header { z-index: 1; top: 1vh; }
 #card { position: absolute; top: 34vh; left: 0; right: 0; margin: 0; text-align: center; font-weight: 400; font-size: clamp(34px, 5vw, 76px); text-shadow: 0 3px 0 #17131a, 0 0 40px #0b1016, 0 0 70px #0b1016; padding: 0 16px; }
+#card.high { top: 13vh; }
 .list { display: grid; gap: 9px; }
 dialog button:disabled { background: #cdbd94; border-color: #a8916a; color: #6b5a40; opacity: 1; }
 dialog label { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 52px; border-top: 1px solid #a8916a; }
@@ -104,6 +105,7 @@ input[type=range] { width: 52%; height: 30px; accent-color: #8e2430; }
   #nerve { top: 142px; left: 8px; transform: scale(.7); transform-origin: 0 0; }
   #buttons { width: auto; transition: opacity .5s; }
   #buttons.faint { opacity: .12; } /* the water behind them is the clue */
+  #card.high { top: 25vh; }
   .film::after { height: 30vh; }
   .film #talk { inset: auto 14px max(12px, env(safe-area-inset-bottom)); min-height: 26vh; justify-content: space-between; align-items: stretch; }
   .film #words { width: auto; }

@@ -36,8 +36,30 @@ export const SEVEN = [
   'Five. Six. Then the needle crosses the part of the dial where nothing is written, and stops.',
   'There is a corridor. You have never seen it before, and you know where the light switch is.',
 ];
-export const LOST = ['Nobody is standing there. There is only a stool, about your height, worn down in the middle.', 'They are standing where you left them. They don’t look angry. They look like people waiting for a lift.'];
-export const LAST = ['On the stool there is one more page.', 'There are eight hooks on the wall. Seven are empty and wet. The eighth has your name over it. It has been there for seventy-one years.'];
+export const LOST = ['Nobody is standing there. There is only a stool, about your height, worn down in the middle.', 'The ones you lost are standing where you left them. They don’t look angry. They look like people waiting for a lift.'];
+export const LAST = ['On the stool there is one more page.', 'There are eight hooks on the wall, and a name over each one, in my own handwriting. I had not known that I remembered.'];
+export const DRY = 'Some of the caps on the hooks are dry. Those men are standing behind me. I can hear them breathing, which is new.';
+// ---------- the winch, 3 July 1901 ----------
+export const PIT = [
+  'The door at the end of the corridor opens on a morning in 1901. It is ten minutes to four, and raining.',
+  'There is the winch. My hands know it. The sea wall is going, and they are all still down there. But I have not left yet. This time I have not left.',
+];
+export const ROPE = {
+  how: 'A man takes the rope and calls up. Say his name, so that he holds on. Then hold the mouse, a finger or the space bar to wind him up. Let go when the rope turns red, or when a wave comes.', start: 'Take the handle',
+  who: 'Who is on the rope?', sure: 'You sent his letter up. You would know that voice anywhere.', haul: 'He has it. Wind.', wrong: 'The rope goes slack. He is still waiting for somebody to call him.', slip: 'It runs through my hands.', wave: 'A wave. Let it go by.', half: 'The water is halfway up the wall.', late: 'The water is nearly at the winch.', up: 'is over the edge. He takes hold of the handle beside you.',
+};
+export const ASK = {
+  all: 'That is seven. They do not go home. They stand round the winch and look at me, and one of them is holding out the end of the rope.',
+  some: 'The water is at the bolts of the winch. There are still men down there. I have time to do one more thing.',
+};
+export const WAY = { home: 'Let go of the handle, and take the rope', shift: 'Stay at the winch', below: 'Go down to them', street: 'Walk away from the winch' };
+export const ENDING = {
+  home: { title: 'All up', text: ['They wind me up slowly, all seven of them on the handle, and nobody lets it slip.', 'Somebody says, Ambrose Tull. He says it the way you would say, there you are. I had forgotten that I came with one.', 'In the morning the sea goes out, and it takes only its own things. On the dial of the lift, between the six and the eight, somebody has scratched a seven.'] },
+  shift: { title: 'Back in five minutes', text: ['Somebody has to hold the handle, so I hold it. The ones who are up go home across the water, one lantern at a time. They wave until I cannot see them.', 'I know what I am now. It turns out that it makes no difference to the lift.', 'Good evening. Mind the gap. Which floor?'] },
+  below: { title: 'Eight below', text: ['I tie down the brake, and I take the lift to the bottom. It is what I did the first time. This time I say their names, all the way down.', 'It is not dark. They have kept a lamp lit, and they have kept me a place.', 'In the morning the road is dry. The lift is standing open on the ground floor with nobody in it, and nothing ever comes to the gate again.'] },
+  street: { title: 'Somebody else’s shift', text: ['I put down the handle and walk up the road in the rain. Nobody calls me back. That is the worst of it.', 'By noon my boots are dry. I have a whole street to walk down, and nobody on it knows me.', 'Behind me the lift goes up. There is somebody in it, wearing my face. It asks, very politely, which floor.'] },
+  again: { title: 'Night one', text: ['The rope goes slack, and the handle spins, and the water closes over the top as if there had never been a hole.', 'Then it is raining. It has been raining for nineteen days. There is somebody at the gate.', 'He is about my height, and he has my cap on. Good evening, I say. Which floor? And he says, seven.'] },
+};
 export const BED = 'The bed is soaked through, and the door was locked from the inside.';
 export const NEWS = {
   quiet: 'Morning, of a kind. Everyone you let in is still here.', nobody: 'Morning, of a kind. The rooms are all dry and all empty.',
@@ -53,6 +75,7 @@ export const HOW = [
   'Some of them are not people. Each of those has at least two signs. A real person may have one odd sign as well, so one alone proves nothing.',
   'The second question has an answer you can check in the register, which lists the guests and everyone known at the gate. Look at the water on them, too.',
   'Once you have asked or checked something, you can press them. An impostor cracks if you have already caught something wrong. A real person is only hurt, and will not tell you what they hear at night.',
+  'Each impostor is one of seven drowned men, and forgets it. The old letters in the post have their names in them, and say something about each man. When a mask slips, listen to the voice under it and look at what is in its hand. Then say his name. If you are right he is free, and he will work for you.',
   'When you turn someone away, you can still call them back once, or throw a life ring. There are two rings. A ring saves a real person.',
   'By day, walk around the hotel with the arrow keys, A and D, or by tapping. Press E or tap a label to use something. The lift takes you between floors.',
   'A day has six hours. Checking a guest takes one, cooking takes one, and bigger jobs take two. Reading, watching, listening and walking are free.',
@@ -62,7 +85,7 @@ export const HOW = [
   'Once a day you can take the boat out from the lounge window, for two hours. Search the lit doorways along the road, and be home before the tide turns. Your lamp shows you the way, and shows you to whatever is under the road.',
   'Something hits the hotel every night. The newspaper, the television and the view from the terrace tell you what is coming, so that you can get ready.',
   'If something got in, it may take someone on its own floor or the next one. The neighbours hear which way it came, and will tell you once they have eaten. It will lie about that.',
-  'Never spend two nights alone.',
+  'Never spend two nights alone. At the end of the third night, everyone you have kept alive or set free will help you with one last job.',
 ];
 
 // ---------- things to find by day, one set for each day ----------
@@ -122,7 +145,23 @@ export const SEVENTH = [
   { id: 'trieste', name: 'Anton Kovac', city: 'TRIESTE', text: ['Anton. I asked at the office for your wages. They showed me the book. It has your number in it, and no name.', 'So I wrote your name in the margin myself, very small, when he looked away.'] },
   { id: 'goa', name: 'Vithal More', city: 'GOA', text: ['Vithal. I walked to the post office with this, which is nineteen miles, so read it twice.', 'They say the sea took back the whole street. I say my brother has good lungs.'] },
 ].map((x) => ({ ...x, kind: 'letter', by: 'reader', title: `To ${x.name}, the seventh floor` }));
-export const HOOK = { 3: 'Three of the hooks are dry. There is a cap on each, and a name above it, in my own handwriting.', 4: 'Four of the hooks are dry. There is a cap on each, and a name above it, in my own handwriting. I had not known that I remembered so much.', 1: 'One of the hooks is dry. There is a cap on it, and a name above it, in my own handwriting.', 2: 'Two of the hooks are dry. There is a cap on each, and a name above it, in my own handwriting.' };
+// The men themselves. `thing` is what is in his hand, `under` is what he says when a mask slips and `below` from the bottom
+// of the pit: both point to his letter. `freed` is his answer to his name, and `job` is what he does for you afterwards.
+export const MEN = {
+  manila: { thing: 'a yellow ribbon', under: '“Which side is the left, from up here? She said she would stand on the left.”', below: '“I keep looking for something yellow. It is all one colour down here.”', freed: '“Yes. Yes, that is me. And there are the ships. Look, there are all of them.”', job: 'Domingo is watching the road for me now. Every night he will count the borrowed faces at the gate, and tell me how many.' },
+  cork: { thing: 'a tin spoon', under: '“Is it still warm? Somebody promised to keep it warm for me.”', below: '“Tell her I’ll eat it cold. I’ll eat it any way at all.”', freed: '“Cormac, is it? So it is. Is there anything to eat?”', job: 'Cormac has found the kitchen. Everybody eats now, every day, and I never have to lift a spoon.' },
+  smyrna: { thing: 'one very small shoe', under: '“I have to choose a name. They are all waiting for me to choose a name.”', below: '“He must be walking by now. Does he walk? Nobody tells me anything.”', freed: '“Say it again, slowly. I want to give it to somebody.”', job: 'Yusuf sits up on the stairs all night. He is good at waiting. While he is there, one more person will be safe every night.' },
+  cape: { thing: 'a little carved boat', under: '“There is a seat kept for me. I said two years. I only ever said two.”', below: '“I can hear oars. Is that my brother? He never could row straight.”', freed: '“Kwame. That’s right. Move over, then. That is my seat.”', job: 'Kwame has been over the boat with his thumb, and sighed, and mended it. Rowing out takes one hour now, and not two.' },
+  canton: { thing: 'a coin on a string', under: '“It has to go home on the first of the month. What is the date? What month is it?”', below: '“I have eleven coins in my shoe. They were for the first of the month.”', freed: '“You said it the right way round. Nobody here ever did.”', job: 'Li Wei has taken over the accounts. Every day has one more hour in it. I do not ask him where he finds them.' },
+  trieste: { thing: 'a stub of pencil', under: '“I was only a number. Then somebody wrote something beside it, very small. I never could read it.”', below: '“Look in the margin. I am in the margin.”', freed: '“So that is what it said.”', job: 'Anton built these walls, and he is not pleased with them. From tonight he will see to the sandbags and the generator himself.' },
+  goa: { thing: 'a grey seashell', under: '“I can hold it longer than this. I could always hold it longer than anyone.”', below: '“Count for me. I had got as far as nineteen. Somebody was walking nineteen.”', freed: '“You can breathe out now. Is that what you said? I had forgotten there was a second half.”', job: 'Vithal stands at the gate, breathing in and out, to show the others how it is done. People will stay for one more question.' },
+};
+export const called = (id) => `${SEVENTH.find((x) => x.id === id).name}.`; // the liftman, saying it
+export const manOf = (id) => ({ ...SEVENTH.find((x) => x.id === id), ...MEN[id] });
+export const NAMING = {
+  ask: 'Which name will you say?', rule: 'One name for each visitor, once a night. If it is the wrong one they will answer nothing more, and you will learn nothing from it.', room: 'It takes an hour. If it is the wrong name, you can try again tomorrow.',
+  none: 'You do not know any names yet. The old letters in the post have names on them.', wrong: 'Nothing changes in the face at all.', right: 'The face comes away like wet paper. There is a man underneath, and he looks tired of holding it up.',
+};
 
 // ---------- things to play by day ----------
 export const TASK = {
