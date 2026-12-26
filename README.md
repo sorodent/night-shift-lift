@@ -4,6 +4,8 @@ Sevenholm, July 1972. It has rained for nineteen days, the city is drowning, and
 
 Nights 1 to 3 are playable, with ten visitors. Who is human changes every game. By day you walk the hotel, sort the post, play three of six small games, and can row out along the drowned road.
 
+Play it in the browser: https://sorodent.itch.io/night-shift-lift
+
 ## Run it
 No build and no packages. Serve the folder (`python3 -m http.server`) and open it. Add `?seed=5` to replay the same game. `npm test` needs Node 22.
 
