@@ -1,0 +1,1 @@
+{ "name": "night-shift-lift", "private": true, "type": "module", "scripts": { "test": "node --test" } }

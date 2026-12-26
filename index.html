@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Shift Lift</title>
+<style>
+@font-face { font-family: Almendra; src: url(almendra.ttf); }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; height: 100dvh; background: #0b1016; overflow: hidden; font-family: Almendra, serif; color: #f1e4c6; }
+canvas { position: absolute; inset: 0; margin: auto; display: block; }
+#talk { position: absolute; inset: auto 3vw max(18px, 3vh); display: flex; align-items: flex-end; justify-content: space-between; }
+#line { font-size: clamp(19px, 2.1vw, 32px); line-height: 1.25; margin: 0; width: 30%; text-wrap: balance; text-shadow: 0 1px 3px #0b1016, 0 0 16px #0b1016, 0 0 30px #0b1016; }
+button { font: inherit; font-size: clamp(17px, 1.3vw, 21px); min-height: 44px; padding: 6px 20px; margin: 0 5px 6px; color: #f1e4c6; background: #14202aee; border: 2px solid #a98d58; border-radius: 13px 5px 15px 6px / 6px 14px 5px 12px; cursor: pointer; }
+button:hover { background: #a98d58; color: #14202a; }
+button:focus-visible { outline: 3px solid #f1e4c6; outline-offset: 3px; }
+#buttons { display: flex; flex-direction: column; width: 210px; }
+@media (max-width: 760px) { #talk { top: max(18px, 3vh); flex-direction: column; align-items: center; } #line { width: auto; text-align: center; } #buttons { flex-flow: row wrap; justify-content: center; width: auto; } }
+</style>
+<canvas id="view" role="img" aria-label="A flooded lobby at night. A visitor stands in the water in front of an old brass lift, where the operator waits."></canvas>
+<div id="talk">
+  <p id="line" aria-live="polite"></p>
+  <div id="buttons"><button id="look">Look closer</button><button id="next">Next visitor</button><button id="swap">Show what came in</button></div>
+</div>
+<script type="module" src="main.js"></script>
+</html>
