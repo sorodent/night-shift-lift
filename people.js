@@ -277,6 +277,17 @@ export const drawVisitor = (ctx, id, t, s, seed) => {
   if (s.breath === 'ok') for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i / 3) % 1; ctx.globalAlpha = 0.55 * (1 - k); g.dot(v.mouth[0] + 22 + k * 60, v.mouth[1] - k * 16, 9 + k * 17, 7 + k * 13, '#e4f2ee'); ctx.globalAlpha = 1; }
 };
 
+const liftHead = (g, skin) => {
+  g.shape([[-46, -26], [-58, -60], [-48, -102], [0, -116], [48, -102], [58, -58], [40, -18], [0, -2]], skin, { shade: [-13, -4] });
+  g.shape([[44, -74], [60, -80], [62, -56], [46, -48]], skin, { w: 3.5, hatch: 0 });
+  g.shape([[-52, -36], [-40, -44], [-12, -46], [-10, -30], [8, -18], [40, -26], [42, -56], [56, -48], [46, -12], [6, 10], [-34, 0]], '#c9c1b1', { w: 3.5, hatch: 6 });
+  g.line([[-40, -26], [-26, -30], [-12, -25]], 3.5);
+  eye(g, -36, -72, 11, 11, { look: [-4, 0], s: {}, lid: 0.8, skin }); eye(g, -2, -72, 13, 12, { look: [-5, 0], s: {}, lid: 0.8, skin });
+  g.shape([[-24, -74], [-46, -52], [-34, -42], [-16, -48]], skin, { w: 3.4, hatch: 0 });
+  g.shape([[-54, -92], [-46, -136], [2, -150], [50, -136], [56, -92], [0, -100]], '#6e2b2f', { hatch: 7, shade: [-12, -6] });
+  g.shape([[-78, -84], [-54, -98], [0, -102], [54, -96], [0, -90], [-50, -84]], '#2c2023', { shade: null, w: 3 });
+  g.dot(-16, -122, 9, 9, '#e0b04a'); g.line([[-21, -127], [-11, -127], [-17, -116]], 3, { sharp: true, wobble: 0.2 });
+};
 // The liftman, on his stool, facing left.
 export const drawOperator = (ctx, t, seed) => {
   const g = new Pen(ctx, seed), khaki = '#8d7645', skin = '#94643f', b = Math.sin(t * 1.2);
@@ -290,15 +301,35 @@ export const drawOperator = (ctx, t, seed) => {
   // lantern
   g.line([[-32, -146 + b], [-44, -132 + b], [-32, -124 + b], [-20, -132 + b]], 3.5, { closed: true });
   g.shape([[-48, -122 + b], [-16, -122 + b], [-13, -82 + b], [-51, -82 + b]], '#ffd77a', { sharp: true, shade: null }); g.dot(-32, -98 + b, 7, 12, '#fff6d8');
-  turned(g, 8, -240, -0.05 + b * 0.012, () => {
-    g.shape([[-46, -26], [-58, -60], [-48, -102], [0, -116], [48, -102], [58, -58], [40, -18], [0, -2]], skin, { shade: [-13, -4] });
-    g.shape([[44, -74], [60, -80], [62, -56], [46, -48]], skin, { w: 3.5, hatch: 0 });
-    g.shape([[-52, -36], [-40, -44], [-12, -46], [-10, -30], [8, -18], [40, -26], [42, -56], [56, -48], [46, -12], [6, 10], [-34, 0]], '#c9c1b1', { w: 3.5, hatch: 6 });
-    g.line([[-40, -26], [-26, -30], [-12, -25]], 3.5);
-    eye(g, -36, -72, 11, 11, { look: [-4, 0], s: {}, lid: 0.8, skin }); eye(g, -2, -72, 13, 12, { look: [-5, 0], s: {}, lid: 0.8, skin });
-    g.shape([[-24, -74], [-46, -52], [-34, -42], [-16, -48]], skin, { w: 3.4, hatch: 0 });
-    g.shape([[-54, -92], [-46, -136], [2, -150], [50, -136], [56, -92], [0, -100]], '#6e2b2f', { hatch: 7, shade: [-12, -6] });
-    g.shape([[-78, -84], [-54, -98], [0, -102], [54, -96], [0, -90], [-50, -84]], '#2c2023', { shade: null, w: 3 });
-    g.dot(-16, -122, 9, 9, '#e0b04a'); g.line([[-21, -127], [-11, -127], [-17, -116]], 3, { sharp: true, wobble: 0.2 });
+  turned(g, 8, -240, -0.05 + b * 0.012, () => liftHead(g, skin));
+};
+
+// The liftman on his feet, facing left. `step` is how far through a stride he is, or null when he stands; `busy` swings his arms at some work.
+export const drawWalker = (ctx, t, step, busy, seed) => {
+  const g = new Pen(ctx, seed), khaki = '#8d7645', skin = '#94643f', going = step !== null, a = going ? Math.sin(step) : 0, b = going ? Math.abs(Math.cos(step)) * 5 : Math.sin(t * 1.2);
+  for (const m of [1, -1]) {
+    const swing = a * m * 30, lift = going ? Math.max(0, Math.cos(step) * m) * 16 : 0, x = m * 9 + swing;
+    g.limb([[m * 8 + 4, -128 - b], [m * 10 + swing * 0.35 - (lift ? 8 : 0), -66 - lift * 0.6], [x, -10 - lift]], 23, m > 0 ? '#6d5a37' : '#7d6840'); g.shape([[x - 30, 3 - lift], [x - 20, -14 - lift], [x + 11, -16 - lift], [x + 13, 3 - lift]], '#2c2023', { hatch: 0, w: 3.5 });
+  }
+  const arm = (m, reach) => { g.limb([[8 + m * 22, -238 - b], [6 + m * 34 - reach * 0.4, -190 - b], [m * 30 - reach, -146 - b - Math.abs(reach) * 0.25]], 18, khaki); hand(g, m * 30 - reach, -142 - b - Math.abs(reach) * 0.25, skin, {}); };
+  const pull = busy ? Math.sin(t * 7) * 26 : 0; arm(1, busy ? 60 + pull : a * 30);
+  g.shape([[-26, -248 - b], [8, -262 - b], [40, -248 - b], [54, -190 - b], [48, -124 - b], [8, -114 - b], [-34, -124 - b], [-38, -190 - b]], khaki, { hatch: 7 });
+  g.line([[-16, -254 - b], [-20, -186 - b], [-18, -122 - b]], 3); for (const y of [-230, -200, -170]) g.dot(-25, y - b, 4, 4, '#e0b04a'); g.line([[-34, -138 - b], [8, -130 - b], [48, -138 - b]], 9, { colour: '#4a2c20' });
+  arm(-1, busy ? 60 - pull : -a * 30);
+  turned(g, 2, -252 - b, (busy ? 0.1 : -0.03) + a * 0.02, () => liftHead(g, skin));
+};
+
+// The newsreader. As `wrong` goes from 0 to 1 she stops blinking and starts looking at you.
+export const drawAnchor = (ctx, t, wrong, seed) => {
+  const g = new Pen(ctx, seed), skin = '#c9ccc4', dark = '#23262e', sari = '#7f8b92', b = Math.sin(t * 1.4) * (1 - wrong);
+  g.shape([[-150, 130], [-118, 6], [-40, -34], [0, -26], [40, -34], [118, 6], [150, 130]], sari, { hatch: 9 }); g.line([[-86, -8], [-10, 60], [60, 130]], 22, { colour: '#dfe3dc', wobble: 0 }); g.shape([[-20, -24], [-18, -66], [18, -66], [20, -24], [0, -8]], skin, { w: 4 });
+  turned(g, 0, -56, b * 0.02 + wrong * 0.13, () => {
+    g.shape([[-66, 6], [-82, -60], [-56, -130], [0, -148], [56, -130], [82, -60], [66, 6], [46, -20], [-46, -20]], dark, { shade: null });
+    g.shape([[-46, -12], [-58, -62], [-42, -106], [0, -118], [42, -106], [58, -60], [46, -10], [0, 14]], skin, { shade: [12, -2] }); g.shape([[-56, -66], [-44, -110], [0, -128], [44, -110], [56, -66], [22, -104], [0, -108], [-22, -104]], dark, { shade: null, w: 2 });
+    const blink = !wrong && t % 3.1 < 0.16, e = { look: wrong ? [0, 0] : [Math.sin(t * 0.7) * 4, 1], s: wrong > 0.6 ? { eyes: 'bad' } : {}, lid: blink ? 1.7 : wrong ? 0 : 0.5, skin }; eye(g, -23, -58, 13, 13, e); eye(g, 23, -58, 13, 13, e);
+    g.dot(0, -86, 5, 5, dark); g.line([[0, -52], [-6, -32], [6, -30]], 3); const open = Math.abs(Math.sin(t * 9)) * 7;
+    if (wrong > 0.6) grin(g, 0, -10, 40, 15, 14); else { g.dot(0, -10, 15, 3 + open, dark); g.dot(0, -10, 11, open * 0.6, '#8d8f90'); }
   });
+  g.shape([[-210, 190], [-200, 112], [200, 112], [210, 190]], '#4d545c', { sharp: true, hatch: 9 }); g.shape([[-84, 122], [30, 116], [36, 138], [-80, 144]], '#e9ebe2', { sharp: true, w: 3, shade: null });
+  if (wrong) for (let i = 0; i < 9; i++) { const k = (t * 0.3 + i * 0.29) % 1; g.shape([[-180 + i * 45, 170 - k * 330 + 9], [-175 + i * 45, 170 - k * 330 - 2], [-180 + i * 45, 170 - k * 330 - 8], [-185 + i * 45, 170 - k * 330 - 2]], '#dfe8ea', { w: 2.4, shade: null }); }
 };

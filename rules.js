@@ -1,5 +1,7 @@
 // The rules, with no drawing and no words. A game is plain data, so it can be saved as it is.
-export const FLOORS = [1, 2, 3, 4], ROOMS = 2, NIGHTS = 3, PATIENCE = 3;
+export const FLOORS = [1, 2, 3, 4], ROOMS = 2, NIGHTS = 3, PATIENCE = 3, HOURS = 6, FOOD = 8;
+// Work you can do by day: the hours it takes. A check on a guest takes one hour.
+export const JOBS = { bags: 2, generator: 2, cook: 1 };
 export const CHECKS = ['eyes', 'teeth', 'hands', 'breath']; // learned in this order
 const VISITS = [3, 4, 3];
 
@@ -8,7 +10,7 @@ const pick = (g, list) => list[Math.floor(roll(g) * list.length)];
 const shuffle = (g, list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll(g) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export const newGame = (seed, ids) => {
-  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, checks: 0, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [] };
+  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, hours: 0, food: FOOD, done: {}, event: null, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [] };
   roll(g);
   const order = shuffle(g, ids); let from = 0;
   const extra = pick(g, [1, 2]);
@@ -47,7 +49,7 @@ export const check = (g, id, sign) => {
   const p = g.people[id];
   if (sign in p.seen || !knownChecks(g).includes(sign)) return null;
   if (visitor(g) === id) { if (p.patience < 1) return null; p.patience--; }
-  else if (g.phase === 'day' && p.status === 'in') { if (g.checks < 1) return null; g.checks--; }
+  else if (g.phase === 'day' && p.status === 'in') { if (g.hours < 1) return null; g.hours--; }
   else return null;
   return (p.seen[sign] = p.signs.includes(sign) ? 'bad' : 'ok');
 };
@@ -83,7 +85,7 @@ const endNight = (g) => {
   if (g.night === NIGHTS) { g.over = 'seven'; g.phase = 'over'; return; }
   g.phase = 'day'; g.known = Math.min(CHECKS.length, g.known + 1);
   if (g.night === 2) g.flood = 1;
-  g.checks = Math.max(1, 3 - g.wrong + (g.people.doctor?.status === 'in' ? 1 : 0));
+  g.hours = Math.max(3, HOURS - g.wrong + (g.people.doctor?.status === 'in' ? 1 : 0)); g.done = {};
 };
 
 const direction = (k) => (k.from > k.floor ? 'above' : k.from < k.floor ? 'below' : 'same');
@@ -105,7 +107,18 @@ export const evict = (g, id) => {
   if (g.phase !== 'day' || g.people[id].status !== 'in') return false;
   g.people[id].status = 'sent'; if (!g.people[id].fake) g.wrong++; return true;
 };
+export const canDo = (g, job) => g.phase === 'day' && !g.done[job] && g.hours >= JOBS[job] && (job !== 'cook' || (housed(g).length > 0 && g.food >= housed(g).length));
+export const work = (g, job) => {
+  if (!canDo(g, job)) return false;
+  g.hours -= JOBS[job]; g.done[job] = true; if (job === 'cook') g.food -= housed(g).length; return true;
+};
+// Each night something hits the hotel. The paper, the television and the terrace all warn of it the day before.
+const EVENTS = { 2: ['surge', 'bags'], 3: ['blackout', 'generator'] };
 export const startNight = (g) => {
   if (g.phase !== 'day' || wet(g).length) return false;
-  g.night++; g.phase = 'night'; g.queue = [...g.nights[g.night - 1]]; return true;
+  g.night++; g.phase = 'night'; g.queue = [...g.nights[g.night - 1]];
+  const [kind, job] = EVENTS[g.night]; g.event = { kind, held: !!g.done[job] };
+  if (!g.event.held && kind === 'surge') g.food = Math.max(0, g.food - 6);
+  if (!g.event.held && kind === 'blackout') for (const id of g.queue) g.people[id].patience = PATIENCE - 1;
+  return true;
 };

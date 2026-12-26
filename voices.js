@@ -1,5 +1,5 @@
 // Who sounds like what, and every line that has to be recorded. After changing a line, run tools/make-voices.mjs.
-import { CAST, WHY, EXCUSE, HEARD, CAT, ABOUT } from './cast.js';
+import { CAST, WHY, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY } from './cast.js';
 import * as S from './story.js';
 
 // `mix` blends Kokoro voices. The h* ones are Indian but muffled, so each is mixed with a clearer one, and
@@ -17,18 +17,22 @@ export const VOICES = {
   ganpat: { mix: { am_puck: 0.7, bm_fable: 0.3 }, speed: 0.95, pitch: 1.32, accent: true },
   aaji: { mix: { hf_alpha: 0.5, bf_emma: 0.5 }, speed: 0.82, pitch: 1.14, accent: true, old: true },
   radio: { mix: { bm_fable: 1 }, speed: 0.98, pitch: 1.2, radio: true },
+  anchor: { mix: { bf_lily: 0.5, bf_emma: 0.5 }, speed: 0.93, pitch: 1.04, set: true },
+  caller: { mix: { af_nicole: 0.6, bf_lily: 0.4 }, speed: 0.9, pitch: 1.12, radio: true },
   reader: { mix: { bm_fable: 0.6, am_santa: 0.4 }, speed: 0.96, pitch: 1.08 },
 };
 
 export const spoken = () => {
   const out = [], add = (who, ...lines) => { for (const l of lines.flat(9)) out.push([who, l]); };
   for (const [id, c] of Object.entries(CAST)) {
-    add(id, c.hello, c.why, c.fine, c.slip, c.day, c.sent, Object.values(EXCUSE), Object.values(HEARD));
+    add(id, c.hello, c.why, c.fine, c.slip, c.day, c.sent, Object.values(EXCUSE), Object.values(HEARD), WATCHED[id], HUNGRY);
     if (!c.q.startsWith('(')) add('liftman', c.q);
     add('liftman', c.floats, Object.values(ABOUT[id]));
   }
   add('aaji', Object.values(CAT));
   add('liftman', WHY, S.INTRO, Object.values(S.NIGHT).map((n) => n[1]), S.RADIO.flat().map((r) => r.aside), S.SEVEN, S.LOST, S.LAST, S.BED, Object.values(S.NEWS), S.TAKEN, S.ALONE);
+  add('liftman', S.NOSTATION, S.VIEW.flat().map((v) => v.say), Object.values(S.DONE), Object.values(S.EVENT).map(([a, b]) => [a, b.held, b.lost]));
+  add('caller', S.CALLS); add('anchor', S.TV);
   add('radio', S.RADIO.flat().map((r) => r.say));
   for (const p of [...S.LOG, ...S.PAPERS]) add(p.by, p.text);
   return out;

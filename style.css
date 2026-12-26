@@ -57,6 +57,20 @@ input[type=range] { width: 52%; height: 30px; accent-color: #8e2430; }
 #paper.cutting { background: #d3cbb4; border-width: 2px; border-radius: 0; transform: rotate(1deg); }
 #paper.card { background: #ead9ae; border-color: #7c2e35; border-width: 6px; }
 #paper.letter { background: #e8e4d6; }
+#tags .new { border-color: #ffcf78; box-shadow: 0 0 12px #ffcf7899; }
+#tags .near { background: #a98d58; color: #14202a; z-index: 1; }
+#tags .near::before { content: 'E  '; font-weight: 700; }
+#tags button:disabled { opacity: .6; }
+.roam #words { width: min(760px, 58vw); }
+.roam #words:has(p:not(:empty)) { background: #0b1016c9; border-radius: 13px 5px 15px 6px; padding: 9px 16px; }
+#paper.news { width: min(820px, 95vw); background: #ddd5bf; border-width: 2px; border-radius: 0; transform: rotate(-.5deg); font-size: 18px; line-height: 1.35; }
+.news h2 { text-align: center; font-size: 46px !important; color: #2a2026 !important; margin: 0; }
+.news .date { text-align: center; border: solid #2a2026 !important; border-width: 2px 0 !important; font-size: 15px; padding: 3px !important; }
+.news h3 { font-size: 33px; line-height: 1.05; font-weight: 400; margin: 14px 0 8px; }
+.news h4 { font-size: 20px; font-weight: 400; margin: 0; color: #8e2430; }
+.news figure { float: right; width: 48%; margin: 4px 0 8px 18px; } .news canvas { width: 100%; height: auto; border: 2px solid #2a2026; } .news figcaption { font-size: 15px; font-style: italic; }
+.news .bits { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 22px; border-top: 2px solid #2a2026; padding: 10px 0; margin-top: 8px; }
+.news button { margin: 0 8px 8px 0; }
 [hidden] { display: none !important; }
 @media (max-width: 820px) {
   #talk { flex-direction: column; align-items: stretch; inset: 68px 14px max(12px, env(safe-area-inset-bottom)); }
@@ -71,6 +85,10 @@ input[type=range] { width: 52%; height: 30px; accent-color: #8e2430; }
   .front #title { font-size: 74px; top: 7vh; }
   .front #talk { inset: auto 7vw max(16px, 3vh); width: auto; }
   .front::after { inset: 0; background: linear-gradient(#0b101600 20%, #0b1016d9 75%); }
-  #tags button { font-size: 14px; padding: 0 7px; }
+  #tags button { font-size: 15px; min-height: 40px; padding: 0 10px; }
+  #tags .near::before { content: none; }
+  .roam #words { width: auto; }
+  .news figure { float: none; width: 100%; margin: 4px 0; }
+  .news h2 { font-size: 34px !important; }
 }
 @media (prefers-reduced-motion: reduce) { #dark { transition: none; } }

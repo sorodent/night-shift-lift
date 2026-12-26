@@ -23,7 +23,7 @@ export const CAST = {
   doctor: { name: 'Dr Banu Irani', short: 'Dr Irani', book: '2A. Dr Banu Irani, clinic hours 9 to 1. Bad left knee: always stands in the lift, never takes the stool. Does not charge widows.',
     hello: '“Hold the gate, please. I have had four patients tonight, and I could only find a pulse in three.”', why: '“My clinic is on two, and I am needed. I heard coughing from the street. Dry coughing. That’s good news now.”',
     q: 'Will you take my stool, doctor?', fine: '“If I sit, this knee won’t let me up again. You know that.”', slip: '“How kind. Yes. I have been standing for such a long time.”',
-    day: ['“I’ll help you look them over. It gets you one more examination a day.”', '“I’ll help you look them over. And give me your wrist. No? Forty years, and you never once let me.”'],
+    day: ['“I’ll help you look them over. It saves you an hour a day.”', '“I’ll help you look them over. And give me your wrist. No? Forty years, and you never once let me.”'],
     sent: '“You’re making a mistake, but you’re frightened, so I shan’t charge for it.”', floats: 'A black medical bag drifts past, clasps open, bandages trailing behind it.' },
   constable: { name: 'Constable Shinde', short: 'Shinde', book: 'Beat constable Shinde, badge 412. Takes tea on the first floor at eleven. Afraid of the dog on five. Do not mention the dog.',
     hello: '“Open up, open up. This is an official gate now. I am making it official.”', why: '“The station is under. I told the sergeant I would guard something dry. This is the only something.”',
@@ -68,3 +68,17 @@ export const HEARD = {
 };
 export const CAT = { 0: '“And Raja slept like a king, on every floor.”', 1: '“And Raja will not set foot on the first floor.”', 2: '“And Raja will not set foot on the second floor.”', 3: '“And Raja will not set foot on the third floor.”', 4: '“And Raja will not set foot on the fourth floor.”' };
 export const ABOUT = Object.fromEntries(Object.entries(CAST).map(([id, c]) => [id, { gone: `${c.short}’s room is empty.`, never: `The water goes flat to receive it. It was never ${c.short}.`, only: `The water goes flat. It shows you ${c.short}, and nobody else.` }]));
+// What each guest says after the evening news.
+export const WATCHED = {
+  boy: '“She said good evening to me. By my name. Did you hear?”',
+  clerk: '“I shall write to the Ministry. One cannot receive a programme that has not been approved.”',
+  fisher: '“That woman’s sari is wet at the hem. Look. In a studio!”',
+  bride: '“Turn it up. I thought I heard the band behind her.”',
+  doctor: '“She hasn’t blinked. I have been counting, it’s a habit.”',
+  constable: '“I know that woman. No. I know that chair. It is from this hotel.”',
+  ustad: '“There are two voices when she speaks. The second one is under water.”',
+  rosy: '“Dreadful lighting, darling. It’s coming from below.”',
+  ganpat: '“We have no television station here. I would know. I would bring them lunch.”',
+  aaji: '“Raja is hissing at her. He never hisses at the radio.”',
+};
+export const HUNGRY = '“I heard something last night. Let me eat first, and then I will tell you.”';

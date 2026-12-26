@@ -42,7 +42,7 @@ export const BED = 'The bed is soaked through, and the door was locked from the 
 export const NEWS = {
   quiet: 'Morning, of a kind. Everyone you let in is still here.', nobody: 'Morning, of a kind. The rooms are all dry and all empty.',
   prints: 'Long wet handprints run up the outside of the gate, as high as the arch.', alone: 'All night the lift went up and down by itself. Do not spend another night alone in this hotel.',
-  flood: 'The water has taken the first floor. Anyone sleeping there must be moved before tonight.',
+  flood: 'The sea has come up through the pipes. The first floor is full to the windows, and only the doors are holding it in. Anyone sleeping there must be moved before tonight.',
 };
 export const TAKEN = ['In the morning nobody answers when you knock. There is nobody left who could.', 'Then all the doors open together, and something polite asks you which floor.'];
 export const ALONE = ['The second night alone, the lift comes down to fetch you.', 'The gate opens. It is very good at your voice.'];
@@ -50,7 +50,44 @@ export const HOW = [
   'Each night, visitors come to the gate. You have three questions or checks for each one. Then take them up to a floor, or turn them away.',
   'Some of them are not people. Each of those has at least two signs. A real person may have one odd sign as well, so one alone proves nothing.',
   'The second question has an answer you can check in the register, which lists the guests and everyone known at the gate. Look at the water on them, too.',
-  'By day, visit the people you let in. Talk to them, use your few checks, move them, or send them back down. If you are wrong, the others will hide from you.',
-  'If something got in, it may take someone on its own floor or the next one. The neighbours hear which way it came. It will lie about that.',
+  'By day, walk around the hotel with the arrow keys, A and D, or by tapping. Press E or tap a label to use something. The lift takes you between floors.',
+  'A day has six hours. Checking a guest takes one, cooking takes one, and bigger jobs take two. Reading, watching, listening and walking are free.',
+  'Something hits the hotel every night. The newspaper, the television and the view from the terrace tell you what is coming, so that you can get ready.',
+  'If something got in, it may take someone on its own floor or the next one. The neighbours hear which way it came, and will tell you once they have eaten. It will lie about that.',
   'Never spend two nights alone.',
+];
+
+// ---------- things to find by day, one set for each day ----------
+export const CALLS = [
+  ['Good evening. Room service for the seventh floor, please. Eight plates. Yes, I will hold. We are used to holding.'],
+  ['This is the tide office. High water is at four in the morning. It is always at four in the morning. Kindly tell the winchman.'],
+];
+export const NOSTATION = 'There is no television station in Bombay. They say one will open in October.';
+export const TV = [
+  ['Good evening. This is the news, from Bombay.', 'The sea went out at noon, and it has not come back. Crowds have gone to look at the sea bed. We can see them from here.', 'They have found a wall down there, and a ladder, and a great many boots.', 'The tide returns tonight. If you have a door, put something heavy against it.', 'And now the weather. It knows where you are.'],
+  ['Good evening. This is the news, from Bombay. Please do not adjust your window.', 'The lights are going out, one road at a time. It is nobody’s fault. Something is following the wires.', 'Hotel Sagar Mahal will go dark at midnight. The guests would like somebody to see to the generator.', 'We go now to our man in the lift. Good evening. Good evening? He cannot hear us. He is looking straight at you.', 'You are still holding the rope. You may let go now. We are all up.'],
+];
+// Where to point the telescope, and what the liftman sees there.
+export const VIEW = [
+  [{ x: 395, y: 520, say: 'There is a family on the cinema roof. They have hung out their washing, in this rain. I think they only want it to look like home.' },
+    { x: 900, y: 640, say: 'The sea has gone out past the lighthouse. There are footprints on the sea bed. All of them point this way.' },
+    { x: 1330, y: 330, say: 'There is a white line along the edge of the world. It was thinner when I came up. Whatever stands at my door tonight had better be heavy.' }],
+  [{ x: 420, y: 585, say: 'A ship is standing in the middle of the road. Nobody sailed it there. Its lights are on, and somebody is laying the tables.' },
+    { x: 900, y: 385, say: 'The mills are dark. Now the station is dark. Something is walking along the wires, putting out the lights like candles. We are next.' },
+    { x: 1300, y: 400, say: 'There is a lift hanging in the rain, over the sea, with no hotel around it. Its bulb hums the same note as mine.' }],
+];
+export const DONE = {
+  bags: 'Forty sandbags, and my back knows the number of each one. The door will hold.', cook: 'Rice, dal, and one onion for everybody to look at. For ten minutes it sounds like a hotel again.', generator: 'Clean the plug, fill the tank, say something kind to it. It coughs, and then it runs.',
+};
+export const EVENT = {
+  surge: ['At four in the morning, the sea comes back for its things.', { held: 'It leans on the door all night. The sandbags lean back.', lost: 'It opens the door as if it had a key. By morning the kitchen stores are gone, and the rice is walking about in the lobby.' }],
+  blackout: ['At midnight, the lights go out along the road, one house at a time, until it is our turn.', { held: 'The generator clears its throat. One hotel in the whole city is still lit.', lost: 'Nothing catches it. There is only my lantern now. People are less patient in the dark, and so are the others.' }],
+};
+export const NEWSPAPER = [
+  [{ head: 'Rain enters twentieth day', lead: 'The Municipality confirms that the sea is now on the wrong side of the wall. At noon yesterday the tide went out, as printed in our tide table. It then kept going. Citizens are asked not to walk on the sea bed, and those already walking on it are asked to come back.', picture: 'seabed', caption: 'The harbour, yesterday. The boots are not ours.',
+    bits: [['Harbour Office', 'The tide is expected back tonight. The Office cannot say how tall. Keep street doors shut, and put weight against them.'], ['Advice to householders', 'Before admitting a stranger, count the fingers. Then count again.']] },
+  { head: 'Television for Bombay', lead: 'The city’s first television station will open on the 2nd of October. Until then, the Ministry reminds the public, there is nothing to watch. Several readers have written to say how much they enjoy it.',
+    bits: [['Wanted', 'Night liftman, Hotel Sagar Mahal. Must not mind heights, or depths. Post filled since 1901. Apply anyway.'], ['Lost', 'Seven pairs of boots, one lamp, one rope. Reward. Ask at the sea.'], ['Crossword, 7 down', 'Where they said we went. (5, 5)']] }],
+  [{ head: 'There is no paper today', lead: 'The press is under water and our staff have gone home by boat. This page was not printed by us. We would very much like to know who by.', picture: 'crew', caption: 'From our files, 3 July 1901. Night shift at the Sagar Mahal plot. Seven labourers, names not taken. At right, the winchman.',
+    bits: [['Lights', 'Mills dark at six. Station dark at seven. Your road at midnight. If you own a generator, see to it by daylight.'], ['Advice to householders', 'Breath shows in the cold. Water falls down. Trust nothing that has forgotten either.'], ['Weather', 'Yes.']] }],
 ];

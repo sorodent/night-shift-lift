@@ -24,7 +24,7 @@ const play = (seed, { gate, day = () => {} }) => {
 const bad = (g, id) => Object.values(g.people[id].seen).filter((v) => v === 'bad').length;
 const careful = {
   gate: (g, id) => { const slip = R.ask(g, id, 'test') === 'slip'; for (const c of R.knownChecks(g)) R.check(g, id, c); return !slip && !g.people[id].signs.includes('drip') && !bad(g, id); },
-  day: (g) => { for (const id of R.housed(g)) for (const c of R.knownChecks(g)) R.check(g, id, c); for (const id of R.housed(g)) if (bad(g, id)) R.evict(g, id); },
+  day: (g) => { R.work(g, g.night === 1 ? 'bags' : 'generator'); R.work(g, 'cook'); for (const id of R.housed(g)) for (const c of R.knownChecks(g)) R.check(g, id, c); for (const id of R.housed(g)) if (bad(g, id)) R.evict(g, id); },
 };
 const guess = () => { let n = 1; return { gate: () => (n = (n * 48271) % 2147483647) % 2 === 0 }; };
 const saved = (g) => (g.over === 'seven' ? R.housed(g).filter((id) => !g.people[id].fake).length : 0);
@@ -60,4 +60,17 @@ test('the constable keeps his floor safe, and people tell the truth about what t
 test('nobody can be left on a drowned floor', () => {
   const g = R.newGame(4, ids); while (g.phase === 'night') R.admit(g, R.visitor(g), 1) || R.admit(g, R.visitor(g), 2) || R.refuse(g, R.visitor(g));
   if (g.phase === 'day') { Object.assign(g, { flood: 1 }); if (R.wet(g).length) assert.equal(R.startNight(g), false); assert.equal(R.hasRoom(g, 1), false); }
+});
+test('work takes hours, and a day is too short for everything', () => {
+  const g = R.newGame(4, ids); while (g.phase === 'night') R.admit(g, R.visitor(g), 2) || R.admit(g, R.visitor(g), 3) || R.refuse(g, R.visitor(g));
+  const had = g.hours, n = R.housed(g).length; assert.ok(R.work(g, 'bags')); assert.equal(R.work(g, 'bags'), false); assert.ok(R.work(g, 'cook')); assert.equal(g.hours, had - 3); assert.equal(g.food, R.FOOD - n);
+  assert.ok(had < Object.values(R.JOBS).reduce((a, b) => a + b) + n * g.known);
+});
+test('being ready decides what the storm and the blackout cost', () => {
+  for (const ready of [true, false]) {
+    const g = R.newGame(4, ids); while (g.phase === 'night') R.admit(g, R.visitor(g), 2) || R.admit(g, R.visitor(g), 3) || R.refuse(g, R.visitor(g));
+    if (ready) R.work(g, 'bags'); const food = g.food; R.startNight(g); assert.deepEqual(g.event, { kind: 'surge', held: ready }); assert.equal(g.food < food, !ready); assert.equal(g.people[R.visitor(g)].patience, R.PATIENCE);
+    while (g.phase === 'night') R.refuse(g, R.visitor(g)); if (g.phase !== 'day') continue;
+    if (ready) R.work(g, 'generator'); assert.ok(R.startNight(g)); assert.equal(g.event.kind, 'blackout'); assert.equal(g.people[R.visitor(g)].patience, ready ? R.PATIENCE : R.PATIENCE - 1);
+  }
 });

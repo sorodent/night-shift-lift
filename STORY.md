@@ -14,6 +14,13 @@ Each source has one job, so players learn what to trust.
 - **The radio** gives the next sign to look for, and one piece of advice that is wrong.
 - **Residents** notice things about the liftman himself.
 
+## Things found by day
+- **Television**: Bombay's first station opened on 2 October 1972, and the game is set in July. The set is showing something else. The newsreader is one of the sea's copies, and by the second day she stops hiding it.
+- **Newspaper**: true on day 1. On day 2 the press is under water and the seven have printed it themselves: the photograph has them and the winchman, 3 July 1901.
+- **Telephone**: the seven, ordering room service. Eight plates, because they count the winchman.
+- **Telescope**: what is really coming. The lift hanging over the sea is his own, where it really is.
+- Each night's disaster is warned of in the paper, on the television and through the telescope: the surge (night 2, sandbags), the blackout (night 3, generator). The seventh floor stays lit in the blackout.
+
 ## Nights
 1. The gate. 2. The post office. 3. The first floor. Ends on floor 7 with the first real answer: who was on the winch.
 Planned: 4. the families of the seven are upstairs. 5. Alcock's granddaughter. 6. the night with no rain. 7. somebody who knows the liftman's name. 8. the wage book. 9. the visitors ask for seven by name. 10. who goes up.
