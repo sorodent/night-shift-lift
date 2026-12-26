@@ -73,12 +73,20 @@ const SOUNDS = {
   paper: () => { for (const at of [0, 0.09, 0.2]) { const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + at; s.buffer = noiseIn(a, 0.12); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); s.connect(filter(a, 'highpass', 2600)).connect(g).connect(out); s.start(t); } },
   fine: () => tone(440, { long: 0.45, level: 0.09, type: 'triangle' }),
   wrong: () => { for (const [f, to] of [[311, 294], [330, 349], [466, 440]]) tone(f, { long: 2.2, level: 0.07, to, soft: 0.25, type: 'sawtooth' }); tone(1180, { long: 2, level: 0.04, to: 1105, soft: 0.5 }); },
+  crack: () => { for (const [f, to, at] of [[1480, 700, 0], [1560, 520, 0.05], [2210, 1900, 0.02]]) tone(f, { at, long: 0.9, level: 0.07, to, type: 'sawtooth', soft: 0.02 }); tone(70, { long: 1.2, level: 0.5, to: 40 }); },
+  splash: () => { for (const [at, f, level] of [[0, 1400, 0.2], [0.35, 800, 0.14], [0.8, 500, 0.1]]) { const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + at; s.buffer = noiseIn(a, 0.6); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(level, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55); s.connect(filter(a, 'bandpass', f, 0.8)).connect(g).connect(out); s.start(t); } },
+  slam: () => { tone(95, { to: 38, long: 0.6, level: 0.9 }); tone(1900, { to: 900, long: 0.25, level: 0.12, type: 'square' }); tone(140, { at: 0.18, to: 60, long: 0.3, level: 0.4 }); },
   ride: () => { hum.gain.cancelScheduledValues(0); hum.gain.setTargetAtTime(0.16, a.currentTime, 0.12); hum.gain.setTargetAtTime(0, a.currentTime + 1.7, 0.2); tone(300, { at: 1.9, to: 120, long: 0.2, level: 0.25 }); },
 };
 const wake = () => { start(); if (a.state === 'suspended') a.resume(); };
 export const play = (name) => { wake(); SOUNDS[name](); };
 export const ambience = (name) => { if (name === where) return; where = name; scape?.go(name); };
 export const setVolume = (k, v) => { volume[k] = v; if (a) ({ voice: talk, sound: out, music: tunes })[k].gain.setTargetAtTime(v * GAIN[k], a.currentTime, 0.05); };
+
+// A heartbeat, from 0 (none) to 1 (fast and loud).
+let beat = 0, beating = false;
+const thump = () => { if (!beat || !a) { beating = false; return; } if (a.state === 'running') for (const [at, k] of [[0, 1], [0.2, 0.7]]) tone(62, { at, to: 40, long: 0.16, level: (0.12 + beat * 0.5) * k }); setTimeout(thump, 1150 - beat * 620); };
+export const heartbeat = (level) => { beat = level; if (beat && !beating) { beating = true; thump(); } };
 
 let coming;
 export const loadVoices = () => (coming ??= Promise.all(['index.json', 'clips.bin'].map((f) => fetch(`voice/${f}`).then((r) => { if (!r.ok) throw Error(`voice/${f}: ${r.status}`); return f.endsWith('json') ? r.json() : r.arrayBuffer(); }))).then((x) => { [index, clips] = x; }).catch((e) => { console.warn('No voices, the game carries on with text.', e); }));

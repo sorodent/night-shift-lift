@@ -18,6 +18,8 @@ Each source has one job, so players learn what to trust.
 - **Television**: Bombay's first station opened on 2 October 1972, and the game is set in July. The set is showing something else. The newsreader is one of the sea's copies, and by the second day she stops hiding it.
 - **Newspaper**: true on day 1. On day 2 the press is under water and the seven have printed it themselves: the photograph has them and the winchman, 3 July 1901.
 - **Telephone**: the seven, ordering room service. Eight plates, because they count the winchman.
+- **Life rings**: two for the whole game. A person who catches one lives on the cinema roof; thrown to something that is not a person, it is wasted.
+- **Pressing**: accusing a visitor makes a mask slip only if you had already caught a wrong sign. Anyone else is hurt, and will not tell you later what they heard.
 - **Telescope**: what is really coming. The lift hanging over the sea is his own, where it really is.
 - Each night's disaster is warned of in the paper, on the television and through the telescope: the surge (night 2, sandbags), the blackout (night 3, generator). The seventh floor stays lit in the blackout.
 

@@ -74,3 +74,16 @@ test('being ready decides what the storm and the blackout cost', () => {
     if (ready) R.work(g, 'generator'); assert.ok(R.startNight(g)); assert.equal(g.event.kind, 'blackout'); assert.equal(g.people[R.visitor(g)].patience, ready ? R.PATIENCE : R.PATIENCE - 1);
   }
 });
+test('pressing only breaks an impostor you have already caught out', () => {
+  const seen = { crack: 0, hurt: 0 };
+  for (const s of seeds.slice(0, 300)) { const g = R.newGame(s, ids); while (g.phase === 'night') { const id = R.visitor(g), p = g.people[id]; assert.equal(R.press(g, id), null); const found = R.check(g, id, 'eyes'), got = R.press(g, id); seen[got]++; assert.equal(got === 'crack', p.fake && found === 'bad'); assert.equal(R.press(g, id), null); R.refuse(g, id); } }
+  assert.ok(seen.crack > 20 && seen.hurt > 20);
+  const g = play(7, { gate: (x, id) => { R.ask(x, id, 'why'); R.press(x, id); return true; }, day: (x) => { for (const id of R.housed(x)) if (x.people[id].pressed === 'hurt') assert.equal(R.testimony(x, id), null); } }); assert.ok(g.over);
+});
+test('a life ring saves a person, is wasted on an impostor, and runs out', () => {
+  for (const s of seeds.slice(0, 200)) { const g = R.newGame(s, ids), [a, b, c] = g.queue; for (const id of [a, b]) { assert.ok(R.refuse(g, id, true)); assert.equal(g.people[id].status, g.people[id].fake ? 'refused' : 'safe'); } assert.equal(R.refuse(g, c, true), false); R.refuse(g, c);
+    assert.equal(g.report.some((r) => r.kind === 'safe'), [a, b].some((i) => !g.people[i].fake)); assert.equal(g.report.some((r) => r.kind === 'ring'), [a, b].some((i) => g.people[i].fake)); assert.ok(!g.report.some((r) => r.kind === 'floats' && g.people[r.id].status === 'safe')); }
+});
+test('someone can be called back once, with no patience left', () => {
+  const g = R.newGame(3, ids), id = R.visitor(g); assert.ok(R.recall(g, id)); assert.equal(R.recall(g, id), false); assert.equal(R.ask(g, id, 'why'), null); assert.ok(R.admit(g, id, 2));
+});

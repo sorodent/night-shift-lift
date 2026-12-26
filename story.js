@@ -42,6 +42,7 @@ export const BED = 'The bed is soaked through, and the door was locked from the 
 export const NEWS = {
   quiet: 'Morning, of a kind. Everyone you let in is still here.', nobody: 'Morning, of a kind. The rooms are all dry and all empty.',
   prints: 'Long wet handprints run up the outside of the gate, as high as the arch.', alone: 'All night the lift went up and down by itself. Do not spend another night alone in this hotel.',
+  safe: 'Somebody is swinging a lantern on the cinema roof. They have our life ring.', ring: 'The life ring is back on its hook. It is wet, and somebody has tied seven knots in the rope.',
   flood: 'The sea has come up through the pipes. The first floor is full to the windows, and only the doors are holding it in. Anyone sleeping there must be moved before tonight.',
 };
 export const TAKEN = ['In the morning nobody answers when you knock. There is nobody left who could.', 'Then all the doors open together, and something polite asks you which floor.'];
@@ -50,6 +51,8 @@ export const HOW = [
   'Each night, visitors come to the gate. You have three questions or checks for each one. Then take them up to a floor, or turn them away.',
   'Some of them are not people. Each of those has at least two signs. A real person may have one odd sign as well, so one alone proves nothing.',
   'The second question has an answer you can check in the register, which lists the guests and everyone known at the gate. Look at the water on them, too.',
+  'Once you have asked or checked something, you can press them. An impostor cracks if you have already caught something wrong. A real person is only hurt, and will not tell you what they hear at night.',
+  'When you turn someone away, you can still call them back once, or throw a life ring. There are two rings. A ring saves a real person.',
   'By day, walk around the hotel with the arrow keys, A and D, or by tapping. Press E or tap a label to use something. The lift takes you between floors.',
   'A day has six hours. Checking a guest takes one, cooking takes one, and bigger jobs take two. Reading, watching, listening and walking are free.',
   'Something hits the hotel every night. The newspaper, the television and the view from the terrace tell you what is coming, so that you can get ready.',
@@ -69,12 +72,16 @@ export const TV = [
 ];
 // Where to point the telescope, and what the liftman sees there.
 export const VIEW = [
-  [{ x: 395, y: 520, say: 'There is a family on the cinema roof. They have hung out their washing, in this rain. I think they only want it to look like home.' },
-    { x: 900, y: 640, say: 'The sea has gone out past the lighthouse. There are footprints on the sea bed. All of them point this way.' },
-    { x: 1330, y: 330, say: 'There is a white line along the edge of the world. It was thinner when I came up. Whatever stands at my door tonight had better be heavy.' }],
-  [{ x: 420, y: 585, say: 'A ship is standing in the middle of the road. Nobody sailed it there. Its lights are on, and somebody is laying the tables.' },
-    { x: 900, y: 385, say: 'The mills are dark. Now the station is dark. Something is walking along the wires, putting out the lights like candles. We are next.' },
-    { x: 1300, y: 400, say: 'There is a lift hanging in the rain, over the sea, with no hotel around it. Its bulb hums the same note as mine.' }],
+  [{ x: 352, y: 470, name: 'The cinema roof', say: 'There is a family on the cinema roof. They have hung out their washing, in this rain. I think they only want it to look like home.' },
+    { x: 806, y: 640, name: 'The sea bed', say: 'The sea has gone out past the lighthouse. There are footprints on the sea bed. All of them point this way.' },
+    { x: 1120, y: 610, name: 'The stranded boat', say: 'A fishing boat is lying on its side, a mile from any water. Someone is sitting in it, rowing.' },
+    { x: 610, y: 720, name: 'The old wall', say: 'The tide has uncovered a wall. I know that ladder. I know which rung is loose.' },
+    { x: 1370, y: 372, name: 'The horizon', say: 'There is a white line along the edge of the world. It was thinner when I came up. Whatever stands at my door tonight had better be heavy.' }],
+  [{ x: 400, y: 590, name: 'The ship', say: 'A ship is standing in the middle of the road. Nobody sailed it there. Its lights are on, and somebody is laying the tables.' },
+    { x: 800, y: 400, name: 'The wires', say: 'The mills are dark. Now the station is dark. Something is walking along the wires, putting out the lights like candles. We are next.' },
+    { x: 1010, y: 700, name: 'The lanterns', say: 'Seven lanterns are coming in over the water, in a line, at the speed of men walking. There is a gap where an eighth would go.' },
+    { x: 640, y: 800, name: 'The deep water', say: 'Something long has turned over in the bay. It is on the old map too. I always thought that was a joke by the man who drew it.' },
+    { x: 1330, y: 410, name: 'The other lift', say: 'There is a lift hanging in the rain, over the sea, with no hotel around it. Its bulb hums the same note as mine.' }],
 ];
 export const DONE = {
   bags: 'Forty sandbags, and my back knows the number of each one. The door will hold.', cook: 'Rice, dal, and one onion for everybody to look at. For ten minutes it sounds like a hotel again.', generator: 'Clean the plug, fill the tank, say something kind to it. It coughs, and then it runs.',
@@ -91,3 +98,8 @@ export const NEWSPAPER = [
   [{ head: 'There is no paper today', lead: 'The press is under water and our staff have gone home by boat. This page was not printed by us. We would very much like to know who by.', picture: 'crew', caption: 'From our files, 3 July 1901. Night shift at the Sagar Mahal plot. Seven labourers, names not taken. At right, the winchman.',
     bits: [['Lights', 'Mills dark at six. Station dark at seven. Your road at midnight. If you own a generator, see to it by daylight.'], ['Advice to householders', 'Breath shows in the cold. Water falls down. Trust nothing that has forgotten either.'], ['Weather', 'Yes.']] }],
 ];
+// How each of them leaves, once you have let them go.
+export const LEFT = {
+  wade: 'They look back once. Then the rain closes behind them.', ring: 'They catch it. They hold on with both arms, and kick towards the cinema.',
+  sink: 'They stop walking. They smile, and go straight down, like a lift.', stare: 'They slide backwards into the dark without moving their legs. They do not blink.', rush: 'They turn round.',
+};

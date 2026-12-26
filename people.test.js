@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VISITORS, drawVisitor, drawOperator } from './people.js';
+import { VISITORS, drawVisitor, drawOperator, drawFace, MOODS } from './people.js';
 import { CAST } from './cast.js';
 
 const record = (draw) => {
@@ -21,4 +21,7 @@ test('the same seed draws the same picture', () => {
 test('everyone who can be drawn has a full script', () => {
   assert.deepEqual(Object.keys(CAST).sort(), Object.keys(VISITORS).sort());
   for (const c of Object.values(CAST)) for (const k of ['name', 'short', 'book', 'hello', 'why', 'q', 'fine', 'slip', 'sent', 'floats']) assert.ok(c[k]?.length, `${c.name} ${k}`);
+});
+test('the liftman wears every feeling differently', () => {
+  const faces = Object.keys(MOODS).map((m) => record((c) => drawFace(c, 1, m, 7))); assert.equal(new Set(faces).size, faces.length);
 });

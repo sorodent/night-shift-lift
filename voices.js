@@ -1,5 +1,5 @@
 // Who sounds like what, and every line that has to be recorded. After changing a line, run tools/make-voices.mjs.
-import { CAST, WHY, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY } from './cast.js';
+import { CAST, WHY, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY, PRESS, PRESSED, SULK } from './cast.js';
 import * as S from './story.js';
 
 // `mix` blends Kokoro voices. Pitch above 1 is lighter and younger.
@@ -24,12 +24,12 @@ export const VOICES = {
 export const spoken = () => {
   const out = [], add = (who, ...lines) => { for (const l of lines.flat(9)) out.push([who, l]); };
   for (const [id, c] of Object.entries(CAST)) {
-    add(id, c.hello, c.why, c.fine, c.slip, c.day, c.sent, Object.values(EXCUSE), Object.values(HEARD), WATCHED[id], HUNGRY);
+    add(id, c.hello, c.why, c.fine, c.slip, c.day, c.sent, Object.values(EXCUSE), Object.values(HEARD), WATCHED[id], HUNGRY, SULK, Object.values(PRESSED[id]));
     if (!c.q.startsWith('(')) add('liftman', c.q);
     add('liftman', c.floats, Object.values(ABOUT[id]));
   }
   add('aaji', Object.values(CAT));
-  add('liftman', WHY, S.INTRO, Object.values(S.NIGHT).map((n) => n[1]), S.RADIO.flat().map((r) => r.aside), S.SEVEN, S.LOST, S.LAST, S.BED, Object.values(S.NEWS), S.TAKEN, S.ALONE);
+  add('liftman', WHY, PRESS, S.INTRO, Object.values(S.NIGHT).map((n) => n[1]), S.RADIO.flat().map((r) => r.aside), S.SEVEN, S.LOST, S.LAST, S.BED, Object.values(S.NEWS), S.TAKEN, S.ALONE);
   add('liftman', S.NOSTATION, S.VIEW.flat().map((v) => v.say), Object.values(S.DONE), Object.values(S.EVENT).map(([a, b]) => [a, b.held, b.lost]));
   add('caller', S.CALLS); add('anchor', S.TV);
   add('radio', S.RADIO.flat().map((r) => r.say));

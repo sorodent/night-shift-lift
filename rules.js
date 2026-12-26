@@ -1,5 +1,5 @@
 // The rules, with no drawing and no words. A game is plain data, so it can be saved as it is.
-export const FLOORS = [1, 2, 3, 4], ROOMS = 2, NIGHTS = 3, PATIENCE = 3, HOURS = 6, FOOD = 8;
+export const FLOORS = [1, 2, 3, 4], ROOMS = 2, NIGHTS = 3, PATIENCE = 3, HOURS = 6, FOOD = 8, RINGS = 2;
 // Work you can do by day: the hours it takes. A check on a guest takes one hour.
 export const JOBS = { bags: 2, generator: 2, cook: 1 };
 export const CHECKS = ['eyes', 'teeth', 'hands', 'breath']; // learned in this order
@@ -10,7 +10,7 @@ const pick = (g, list) => list[Math.floor(roll(g) * list.length)];
 const shuffle = (g, list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll(g) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export const newGame = (seed, ids) => {
-  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, hours: 0, food: FOOD, done: {}, event: null, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [] };
+  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, hours: 0, food: FOOD, rings: RINGS, done: {}, event: null, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [] };
   roll(g);
   const order = shuffle(g, ids); let from = 0;
   const extra = pick(g, [1, 2]);
@@ -42,7 +42,15 @@ export const ask = (g, id, what) => {
   const p = g.people[id];
   if (visitor(g) !== id || p.patience < 1 || p.asked.includes(what)) return null;
   p.patience--; p.asked.push(what);
-  return what === 'test' && p.signs.includes('story') ? 'slip' : 'fine';
+  if (what !== 'test' || !p.signs.includes('story')) return 'fine';
+  p.slipped = true; return 'slip';
+};
+// Accusing them. An impostor only cracks if you have already caught something wrong. Anyone else is hurt by it, and an
+// impostor you have nothing on will act just as hurt.
+export const canPress = (g, id) => { const p = g.people[id]; return visitor(g) === id && p.patience > 0 && !p.pressed && p.asked.length + Object.keys(p.seen).length > 0; };
+export const press = (g, id) => {
+  if (!canPress(g, id)) return null; const p = g.people[id]; p.patience--;
+  return (p.pressed = p.fake && (p.slipped || Object.values(p.seen).includes('bad')) ? 'crack' : 'hurt');
 };
 
 export const check = (g, id, sign) => {
@@ -59,7 +67,13 @@ export const admit = (g, id, floor) => {
   if (visitor(g) !== id || !hasRoom(g, floor)) return false;
   Object.assign(g.people[id], { status: 'in', floor }); next(g); return true;
 };
-export const refuse = (g, id) => { if (visitor(g) !== id) return false; g.people[id].status = 'refused'; next(g); return true; };
+// A life ring saves a real person who is turned away. There are only a few, and an impostor will take one too.
+export const refuse = (g, id, ring = false) => {
+  if (visitor(g) !== id || (ring && g.rings < 1)) return false;
+  const p = g.people[id]; if (ring) { g.rings--; p.ring = true; } p.status = ring && !p.fake ? 'safe' : 'refused'; next(g); return true;
+};
+// Calling someone back as they leave. It works once, and they will answer nothing more.
+export const recall = (g, id) => { const p = g.people[id]; if (visitor(g) !== id || p.called) return false; p.called = true; p.patience = 0; return true; };
 
 const endNight = (g) => {
   g.report = []; g.kills = [];
@@ -71,6 +85,8 @@ const endNight = (g) => {
     const reach = Math.max(1, Math.min(...prey.map(far))), victim = pick(g, prey.filter((i) => far(i) <= reach)), p = g.people[victim];
     p.status = 'killed'; g.kills.push({ victim, floor: p.floor, from: at }); g.report.push({ kind: 'killed', id: victim, floor: p.floor });
   }
+  if (g.nights[g.night - 1].some((id) => g.people[id].status === 'safe')) g.report.push({ kind: 'safe' });
+  if (g.nights[g.night - 1].some((id) => g.people[id].ring && g.people[id].fake)) g.report.push({ kind: 'ring' });
   for (const id of g.nights[g.night - 1]) if (g.people[id].status === 'refused') {
     if (!g.people[id].fake) g.report.push({ kind: 'floats', id }); else if (!g.report.some((r) => r.kind === 'prints')) g.report.push({ kind: 'prints' });
   }
@@ -92,7 +108,7 @@ const direction = (k) => (k.from > k.floor ? 'above' : k.from < k.floor ? 'below
 // What someone says they heard last night. People tell the truth if they were near enough; the others do not.
 export const testimony = (g, id) => {
   const p = g.people[id], near = g.kills.filter((k) => id === 'ustad' || Math.abs(k.floor - p.floor) <= 1);
-  if (p.night > g.night || !near.length) return null;
+  if (p.night > g.night || !near.length || p.pressed === 'hurt') return null;
   const k = near[0], truth = direction(k);
   if (!p.fake) return { victim: k.victim, heard: truth };
   const lies = ['same', 'above', 'below'].filter((d) => d !== truth && !(d === 'above' && k.floor === 4) && !(d === 'below' && k.floor === 1));

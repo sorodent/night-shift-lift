@@ -82,3 +82,18 @@ export const WATCHED = {
   aaji: '“Raja is hissing at her. He never hisses at the radio.”',
 };
 export const HUNGRY = '“I heard something last night. Let me eat first, and then I will tell you.”';
+// Accused at the gate: what an impostor says as it cracks, and what everyone else says.
+export const PRESS = '“You’re lying to me. Say it.”';
+export const PRESSED = {
+  boy: { crack: '“You are only pretending to be the one who is asking.”', hurt: '“I’m not lying. I’m not. I’m nine.”' },
+  clerk: { crack: '“I filled in the form so carefully. Which box did I get wrong?”', hurt: '“Nineteen years. And you use that voice to me.”' },
+  fisher: { crack: '“The fish told me you would notice. They laughed about it.”', hurt: '“Shout, then. The sea shouted first.”' },
+  bride: { crack: '“I practised this face all the way up.”', hurt: '“I’m getting married. Please don’t make me cry, it will run.”' },
+  doctor: { crack: '“There’s no pulse. I did wonder when you’d ask.”', hurt: '“I have been shouted at by dying men, dear. They had better reasons.”' },
+  constable: { crack: '“Arrest me, then. There are seven of us. Bring a long rope.”', hurt: '“That is an insult to the uniform. It’s a wet uniform, but still.”' },
+  ustad: { crack: '“You hear it too. The other voice. It’s tired of being second.”', hurt: '“I can hear your heart from here. Don’t blame me for it.”' },
+  rosy: { crack: '“Cut. Was it the smile? It’s always the smile.”', hurt: '“Darling, I’ve been called a liar by professionals.”' },
+  ganpat: { crack: '“I painted the lids myself. I had to guess the colours.”', hurt: '“Twenty-two years I carry your lunch, and you say this.”' },
+  aaji: { crack: '“The cat told you. I should have eaten the cat.”', hurt: '“I am eighty-four. Shout into the good ear or don’t shout.”' },
+};
+export const SULK = '“You called me a liar at the gate. Ask somebody else what they heard.”';

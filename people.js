@@ -277,19 +277,29 @@ export const drawVisitor = (ctx, id, t, s, seed) => {
   if (s.breath === 'ok') for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i / 3) % 1; ctx.globalAlpha = 0.55 * (1 - k); g.dot(v.mouth[0] + 22 + k * 60, v.mouth[1] - k * 16, 9 + k * 17, 7 + k * 13, '#e4f2ee'); ctx.globalAlpha = 1; }
 };
 
-const liftHead = (g, skin) => {
+// How the liftman feels. `brow` tilts the inner ends of his eyebrows up, `lift` raises them, `mouth` curls up or down, `open` drops his jaw.
+export const MOODS = {
+  calm: { lid: 0.8, brow: 0, lift: 0, mouth: 0, open: 0 }, uneasy: { lid: 0.35, brow: 4, lift: 3, mouth: -2, open: 0, sweat: 1 }, afraid: { lid: 0, brow: 8, lift: 8, mouth: -3, open: 7, sweat: 3, pupil: 2.2 },
+  stern: { lid: 0.95, brow: -7, lift: -2, mouth: -3, open: 0 }, sad: { lid: 0.95, brow: 9, lift: 2, mouth: -5, open: 0, tear: true }, relieved: { lid: 1.05, brow: 2, lift: 5, mouth: 9, open: 0 }, curious: { lid: 0.2, brow: -2, lift: 7, mouth: 1, open: 2 },
+};
+const liftHead = (g, skin, mood = 'calm', t = 0) => {
+  const m = MOODS[mood], blink = t % 4.3 > 4.15, away = Math.sin(t * 0.9) * Math.sin(t * 0.37), look = [-4 + away * 4, mood === 'sad' ? 3 : away * 1.5], lid = blink ? 1.8 : m.lid, e = { look, s: {}, lid, skin, pupil: m.pupil };
   g.shape([[-46, -26], [-58, -60], [-48, -102], [0, -116], [48, -102], [58, -58], [40, -18], [0, -2]], skin, { shade: [-13, -4] });
   g.shape([[44, -74], [60, -80], [62, -56], [46, -48]], skin, { w: 3.5, hatch: 0 });
   g.shape([[-52, -36], [-40, -44], [-12, -46], [-10, -30], [8, -18], [40, -26], [42, -56], [56, -48], [46, -12], [6, 10], [-34, 0]], '#c9c1b1', { w: 3.5, hatch: 6 });
-  g.line([[-40, -26], [-26, -30], [-12, -25]], 3.5);
-  eye(g, -36, -72, 11, 11, { look: [-4, 0], s: {}, lid: 0.8, skin }); eye(g, -2, -72, 13, 12, { look: [-5, 0], s: {}, lid: 0.8, skin });
+  if (m.open) { g.dot(-26, -25, 13, m.open + 3); g.dot(-26, -23, 9, m.open, '#5a2630'); } else g.line([[-40, -26 - m.mouth], [-26, -29 + m.mouth * 0.4], [-12, -25 - m.mouth]], 3.5);
+  eye(g, -36, -72, 11, m.lid < 0.1 ? 13 : 11, e); eye(g, -2, -72, 13, m.lid < 0.1 ? 14 : 12, e);
   g.shape([[-24, -74], [-46, -52], [-34, -42], [-16, -48]], skin, { w: 3.4, hatch: 0 });
   g.shape([[-54, -92], [-46, -136], [2, -150], [50, -136], [56, -92], [0, -100]], '#6e2b2f', { hatch: 7, shade: [-12, -6] });
   g.shape([[-78, -84], [-54, -98], [0, -102], [54, -96], [0, -90], [-50, -84]], '#2c2023', { shade: null, w: 3 });
+  for (const [x, w, inner] of [[-38, 13, 1], [0, 16, -1]]) { const y = -89 - m.lift; g.line([[x - w, y + (inner > 0 ? m.brow : -m.brow) * 0.5], [x, y - 4], [x + w, y + (inner > 0 ? -m.brow : m.brow) * 0.5]], 8, { colour: '#17131a' }); g.line([[x - w + 2, y + (inner > 0 ? m.brow : -m.brow) * 0.5], [x, y - 4], [x + w - 2, y + (inner > 0 ? -m.brow : m.brow) * 0.5]], 5, { colour: '#d9d2c3' }); }
+  for (let i = 0; i < (m.sweat ?? 0); i++) { const k = (t * 0.5 + i * 0.37) % 1, x = [30, 46, 16][i], y = -78 + k * 46; g.shape([[x, y + 8], [x + 4, y], [x, y - 8], [x - 4, y]], '#cfe6ea', { w: 2, shade: null }); }
+  if (m.tear) { const k = (t * 0.35) % 1, y = -58 + k * 34; g.shape([[-44, y + 9], [-39, y], [-44, y - 9], [-49, y]], '#cfe6ea', { w: 2, shade: null }); }
   g.dot(-16, -122, 9, 9, '#e0b04a'); g.line([[-21, -127], [-11, -127], [-17, -116]], 3, { sharp: true, wobble: 0.2 });
 };
 // The liftman, on his stool, facing left.
-export const drawOperator = (ctx, t, seed) => {
+export const drawFace = (ctx, t, mood, seed) => { const g = new Pen(ctx, seed); g.shape([[-60, 60], [-44, 6], [8, -8], [56, 6], [72, 60]], '#8d7645', { hatch: 7 }); turned(g, 0, 0, -0.04 + Math.sin(t * 1.2) * 0.015, () => liftHead(g, '#94643f', mood, t)); };
+export const drawOperator = (ctx, t, seed, mood) => {
   const g = new Pen(ctx, seed), khaki = '#8d7645', skin = '#94643f', b = Math.sin(t * 1.2);
   for (const x of [-24, 34]) g.limb([[x * 0.7 + 10, -112], [x + 10, 0]], 7, '#5c3a22');
   g.limb([[18, -130], [-44, -122], [-50, -14]], 24, '#6d5a37'); g.limb([[26, -126], [-24, -112], [-24, -14]], 24, khaki);
@@ -301,11 +311,11 @@ export const drawOperator = (ctx, t, seed) => {
   // lantern
   g.line([[-32, -146 + b], [-44, -132 + b], [-32, -124 + b], [-20, -132 + b]], 3.5, { closed: true });
   g.shape([[-48, -122 + b], [-16, -122 + b], [-13, -82 + b], [-51, -82 + b]], '#ffd77a', { sharp: true, shade: null }); g.dot(-32, -98 + b, 7, 12, '#fff6d8');
-  turned(g, 8, -240, -0.05 + b * 0.012, () => liftHead(g, skin));
+  turned(g, 8, -240, -0.05 + b * 0.012, () => liftHead(g, skin, mood, t));
 };
 
 // The liftman on his feet, facing left. `step` is how far through a stride he is, or null when he stands; `busy` swings his arms at some work.
-export const drawWalker = (ctx, t, step, busy, seed) => {
+export const drawWalker = (ctx, t, step, busy, seed, mood) => {
   const g = new Pen(ctx, seed), khaki = '#8d7645', skin = '#94643f', going = step !== null, a = going ? Math.sin(step) : 0, b = going ? Math.abs(Math.cos(step)) * 5 : Math.sin(t * 1.2);
   for (const m of [1, -1]) {
     const swing = a * m * 30, lift = going ? Math.max(0, Math.cos(step) * m) * 16 : 0, x = m * 9 + swing;
@@ -316,7 +326,7 @@ export const drawWalker = (ctx, t, step, busy, seed) => {
   g.shape([[-26, -248 - b], [8, -262 - b], [40, -248 - b], [54, -190 - b], [48, -124 - b], [8, -114 - b], [-34, -124 - b], [-38, -190 - b]], khaki, { hatch: 7 });
   g.line([[-16, -254 - b], [-20, -186 - b], [-18, -122 - b]], 3); for (const y of [-230, -200, -170]) g.dot(-25, y - b, 4, 4, '#e0b04a'); g.line([[-34, -138 - b], [8, -130 - b], [48, -138 - b]], 9, { colour: '#4a2c20' });
   arm(-1, busy ? 60 - pull : -a * 30);
-  turned(g, 2, -252 - b, (busy ? 0.1 : -0.03) + a * 0.02, () => liftHead(g, skin));
+  turned(g, 2, -252 - b, (busy ? 0.1 : -0.03) + a * 0.02, () => liftHead(g, skin, mood, t));
 };
 
 // The newsreader. As `wrong` goes from 0 to 1 she stops blinking and starts looking at you.
