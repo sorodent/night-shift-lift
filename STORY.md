@@ -22,6 +22,11 @@ Each source has one job, so players learn what to trust.
 - **Letters to the seventh floor**: the families of the seven were told that they had moved upstairs. These letters hold the names that nobody wrote down. Sending one up earns a night's protection and puts a name over a hook at the end.
 - **Life rings**: two for the whole game. A person who catches one lives on the cinema roof; thrown to something that is not a person, it is wasted.
 - **Pressing**: accusing a visitor makes a mask slip only if you had already caught a wrong sign. Anyone else is hurt, and will not tell you later what they heard.
+- **The short wave**: the seven, counting how many of their own copies are at the gate tonight. Always true. They would like to be let in, and they would like to be fair.
+- **The road outside**: what follows the lamp has seven lights. It is the seven, looking for the winchman's lamp, which is what he went down with. They take things from the boat to make him stay.
+- **What the boat finds**: a trace of somebody on their way to the gate. A person leaves signs of living in a place. A copy leaves signs of practising.
+- **Favourite dishes**: a copy thanks you, and does not know what it is eating. Cooked wrong or burnt, a dish proves nothing.
+- **The Admiral**: a real cat. He is the only one in the hotel who knows about the liftman and does not mind.
 - **Telescope**: what is really coming. The lift hanging over the sea is his own, where it really is.
 - Each night's disaster is warned of in the paper, on the television and through the telescope: the surge (night 2, sandbags), the blackout (night 3, generator). The seventh floor stays lit in the blackout.
 

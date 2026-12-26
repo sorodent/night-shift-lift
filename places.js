@@ -5,13 +5,13 @@ import { desk } from './post.js';
 
 export const FEET = 796, LIFT = 1312;
 // Where each room leads, and where to stand to use what is in it: [x, height of its label].
-const guestFloor = (up) => ({ lift: up, spots: { doorA: [230, 150], doorB: [700, 150], lift: [LIFT, 330] } });
+const guestFloor = (up, more) => ({ lift: up, spots: { doorA: [230, 150], doorB: [700, 150], ...more, lift: [LIFT, 330] } });
 export const MAP = {
-  kitchen: { right: 'reception', spots: { cook: [690, 420], right: [1545, 170] } },
+  kitchen: { right: 'reception', spots: { cook: [690, 420], dish: [1180, 470], right: [1545, 170] } },
   reception: { left: 'kitchen', right: 'lounge', spots: { left: [55, 180], wireless: [320, 200], lost: [215, 440], newspaper: [640, 470], post: [822, 380], phone: [994, 440], bags: [1290, 600], right: [1545, 170] } },
-  lounge: { left: 'reception', lift: 0, spots: { left: [55, 180], tv: [650, 400], lift: [LIFT, 330] } },
-  floor1: guestFloor(1), floor2: guestFloor(2), floor3: guestFloor(3), floor4: guestFloor(4),
-  terrace: { lift: 5, spots: { generator: [243, 370], scope: [800, 490], lift: [LIFT, 330] } },
+  lounge: { left: 'reception', lift: 0, spots: { left: [55, 180], boat: [275, 130], tv: [650, 400], carrom: [958, 520], lift: [LIFT, 330] } },
+  floor1: guestFloor(1), floor2: guestFloor(2, { fish: [972, 460] }), floor3: guestFloor(3, { dial: [972, 440] }), floor4: guestFloor(4, { cat: [972, 520] }),
+  terrace: { lift: 5, spots: { generator: [243, 370], scope: [800, 490], wires: [1020, 540], lift: [LIFT, 330] } },
 };
 const quad = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 const begin = (seed, wall, floor, tiles) => {
@@ -64,6 +64,9 @@ const lounge = () => {
   // sofa seen from the side, lamp, books
   g.shape([[830, 740], [822, 628], [848, 590], [900, 590], [922, 640], [1064, 644], [1078, 740]], '#7c3a42', { hatch: 9 }); g.shape([[916, 664], [928, 640], [1060, 642], [1068, 668]], '#96505a', { hatch: 6 }); g.shape([[930, 640], [946, 600], [990, 606], [984, 642]], '#d6a544', { w: 4, hatch: 6 });
   g.shape(quad(860, 230, 200, 230), '#5a3626', { sharp: true, w: 6, hatch: 0, shade: [10, 10] }); for (const y of [240, 350]) for (let x = 870; x < 1044;) { const w = 12 + r() * 14, h = 70 + r() * 26; g.shape(quad(x, y + 98 - h, w, h), ['#8e2430', '#3f5a4c', '#c9973a', '#40566e', '#b98a7a'][Math.floor(r() * 5)], { sharp: true, w: 3, shade: [4, 0], hatch: 0 }); x += w + 3; }
+  // a carrom board on a stool, and the boat tied up outside the window
+  for (const x of [896, 1020]) g.line([[x, 668], [x + (x < 950 ? -16 : 16), 758]], 9, { colour: '#5a3020' }); g.shape([[858, 668], [886, 590], [1030, 590], [1058, 668]], '#5a3020', { sharp: true, w: 5, shade: null }); g.shape([[876, 660], [896, 598], [1020, 598], [1040, 660]], '#d9ab68', { sharp: true, w: 3, shade: null }); g.dot(958, 628, 17, 9, '#8e2430'); for (const [x, y] of [[950, 625], [964, 622], [958, 633], [930, 640]]) g.dot(x, y, 5, 3, '#ecd9a8');
+  g.shape([[196, 446], [220, 452], [330, 452], [356, 442], [338, 468], [212, 468]], '#7a3a34', { w: 4, shade: null }); g.line([[336, 448], [338, 408]], 4); g.shape(quad(330, 392, 16, 18), '#fff1b8', { sharp: true, w: 3, shade: null }); glow(c, 338, 400, 60, 'rgba(255,214,130,.8)');
   bulb(g, c, 640, 84, 'rgba(255,196,100,.45)'); withLift(c); return el;
 };
 
@@ -79,6 +82,8 @@ const kitchen = () => {
   g.line([[930, 180], [1290, 184]], 8); [[970, 44], [1060, 54], [1160, 40], [1246, 50]].forEach(([x, s]) => { g.line([[x, 184], [x, 214]], 4); g.dot(x, 220 + s, s + 4, s + 4); g.dot(x, 220 + s, s, s, '#b8733a'); g.dot(x - s * 0.2, 214 + s, s * 0.55, s * 0.55, '#cf8d50'); });
   for (const y of [250, 380]) { g.line([[110, y], [430, y + 2]], 10, { colour: '#5a3626' }); for (let i = 0; i < 6; i++) { const h = 50 + r() * 24, x = 122 + i * 51; g.shape(quad(x, y - 6 - h, 38, h), ['#b7433a', '#d8a63a', '#4f7c8c', '#a7b1ae', '#4f8a5c'][Math.floor(r() * 5)], { sharp: true, w: 3.4, shade: [7, 0], hatch: 5 }); g.shape(quad(x + 5, y - h + 12, 28, 18), '#e6dcc0', { sharp: true, w: 2, shade: null }); } }
   g.shape(quad(120, 566, 270, 168), '#8a8f8a', { sharp: true, hatch: 9 }); g.shape([[136, 566], [146, 604], [366, 604], [376, 566]], '#4f5a5c', { shade: null, w: 4 }); g.line([[250, 566], [250, 500], [270, 488], [290, 500], [290, 516]], 9);
+  // the worktop, where a proper dinner starts
+  g.shape(quad(1040, 590, 300, 144), '#7a4a2c', { sharp: true, hatch: 9 }); for (const x of [1056, 1200]) g.shape(quad(x, 622, 124, 92), '#8a5733', { sharp: true, w: 4, shade: [7, 7], hatch: 6 }); g.shape(quad(1024, 566, 332, 26), '#c9a26a', { sharp: true, shade: null }); g.shape(quad(1090, 552, 130, 14), '#8a5733', { sharp: true, w: 4, shade: null }); for (const [x, colour] of [[1116, '#c4383a'], [1146, '#c4383a'], [1254, '#b98a5a'], [1290, '#8fb46a']]) { const k = x > 1270 ? 24 : 15; g.dot(x, 546, k, k - 2); g.dot(x, 546, k - 3, k - 5, colour); } g.shape([[1162, 552], [1210, 536], [1216, 546], [1170, 556]], '#dfe3dc', { sharp: true, w: 3, shade: null }); g.line([[1212, 541], [1238, 530]], 8, { colour: '#5a3626' });
   g.shape(quad(1500, 200, 120, 536), '#1a2430', { sharp: true, w: 6, shade: null }); glow(c, 1590, 500, 200, 'rgba(120,180,210,.5)');
   bulb(g, c, 1000, 70); return el;
 };
@@ -94,6 +99,7 @@ const terrace = () => {
   // telescope, tank, washing
   for (const d of [-44, 0, 44]) g.line([[800, 600], [800 + d, 752]], 8, { colour: '#5a3626' }); g.shape([[700, 560], [716, 520], [890, 576], [880, 606]], '#c9973a', { sharp: true, hatch: 6 }); g.shape([[676, 548], [694, 506], [724, 516], [706, 560]], '#a8843f', { sharp: true }); g.shape([[884, 610], [894, 574], [922, 584], [914, 616]], '#6b4428', { sharp: true, hatch: 0 });
   g.shape([[930, 420], [930, 300], [1090, 300], [1090, 420]], '#4a4a52', { hatch: 9 }); for (const x of [944, 1076]) g.line([[x, 420], [x + 2, 600]], 9); g.line([[944, 440], [1076, 590]], 5); g.line([[430, 430], [560, 470], [700, 440]], 3); for (const [x, y, col] of [[480, 446, '#b7433a'], [544, 464, '#e6dcc0'], [610, 460, '#5e8a76']]) g.shape([[x, y], [x + 48, y + 2], [x + 44, y + 74], [x + 24, y + 66], [x + 4, y + 76]], col, { w: 4, hatch: 7 });
+  g.shape(quad(960, 590, 120, 146), '#4f5f5c', { sharp: true, w: 5, hatch: 8 }); g.shape(quad(972, 604, 96, 118), '#3a4648', { sharp: true, w: 3.4, shade: null }); for (const [a, b] of [[990, 1010], [1016, 1050], [1044, 996]]) g.line([[a, 612], [b, 660], [a + 8, 714]], 5, { colour: '#b8733a' }); g.dot(1050, 622, 8, 8, '#c4383a');
   g.shape(quad(1090, 60, 480, 680), '#8c5560', { sharp: true, w: 6, hatch: 10, shade: [18, 0] }); withLift(c); return el;
 };
 const i2 = (x) => Math.floor((x + 20) / 74) % 2;
@@ -107,7 +113,13 @@ const landing = (n) => {
     const x = d - 118; g.shape(quad(x - 22, 214, 280, 520), '#4b3226', { sharp: true, hatch: 8 }); g.shape(quad(x, 240, 236, 494), '#6d4a34', { sharp: true, hatch: 8, shade: [16, 10] }); for (const [a, b, h] of [[24, 272, 160], [130, 272, 160], [24, 466, 220], [130, 466, 220]]) g.shape(quad(x + a, b, 82, h), '#6d4a34', { sharp: true, w: 3.4, shade: [8, 8], hatch: 6 });
     g.dot(x + 210, 480, 12); g.dot(x + 210, 480, 8, 8, '#c79a4a'); g.dot(x + 118, 256, 0.1); g.shape(quad(x + 88, 176, 62, 32), '#d2b06a', { sharp: true, w: 3.4, shade: null }); c.fillStyle = INK; c.font = '27px Almendra'; c.textAlign = 'center'; c.fillText(`${n}${'AB'[i]}`, x + 119, 202);
   });
-  g.shape([[930, 734], [936, 676], [1012, 676], [1018, 734]], '#a5532f', { hatch: 7 }); for (let i = 0; i < 7; i++) { const a = -2.7 + i * 0.4; g.shape([[966, 680], [970 + Math.cos(a) * 60, 640 + Math.sin(a) * 60], [974 + Math.cos(a) * 118, 660 + Math.sin(a) * 126], [980, 680]], i % 2 ? '#4f8a5c' : '#3c6a4a', { w: 3.4, hatch: 0 }); }
+  if (n === 2) { // the stairs go down into the water
+    g.shape(quad(866, 236, 216, 498), '#3a2a34', { sharp: true, w: 7, shade: null, inside: () => { const k = c.createLinearGradient(0, 520, 0, 734); k.addColorStop(0, '#3f7a80'); k.addColorStop(1, '#10242e'); c.fillStyle = k; c.fillRect(860, 560, 230, 180); } }); for (let i = 0; i < 6; i++) { g.line([[872, 470 + i * 44], [1076, 470 + i * 44]], 4, { colour: i > 1 ? 'rgba(10,20,30,.6)' : INK }); g.line([[1048 - i * 14, 400 + i * 44], [1048 - i * 14, 470 + i * 44]], 5); } g.line([[1070, 372], [960, 640]], 11, { colour: '#7a4a2c' }); g.line([[868, 562], [970, 557], [1080, 563]], 5, { colour: '#cfe8dc' }); g.line([[912, 420], [918, 562]], 2.4, { colour: '#e6dcc0' }); g.line([[880, 330], [912, 420]], 7, { colour: '#8a5733' });
+  } else if (n === 3) { // a short-wave set somebody left on the hall table
+    for (const x of [890, 1050]) g.line([[x, 610], [x + (x < 950 ? -6 : 6), 740]], 10, { colour: '#5a3626' }); g.shape(quad(866, 592, 210, 22), '#8a5733', { sharp: true, w: 5, hatch: 6 }); g.shape(quad(894, 484, 154, 108), '#7a4428', { sharp: true, w: 5, hatch: 7 }); g.shape(quad(908, 498, 126, 34), '#0f1a1c', { sharp: true, w: 3.4, shade: null }); g.line([[912, 516], [930, 504], [946, 526], [964, 506], [984, 524], [1004, 510], [1030, 516]], 2.6, { colour: '#7fe0b0' }); g.dot(971, 562, 20, 20); g.dot(971, 562, 15, 15, '#c9973a'); for (const x of [918, 1024]) g.dot(x, 562, 7, 7, '#e6d8b2'); g.line([[1040, 484], [1078, 380]], 4); glow(c, 971, 514, 90, 'rgba(127,224,176,.4)');
+  } else if (n === 4) { // the Admiral's basket
+    g.shape([[886, 736], [872, 680], [1072, 680], [1058, 736]], '#a87a4c', { w: 5, hatch: 5 }); g.shape([[896, 682], [900, 664], [1044, 664], [1050, 682]], '#8e2430', { w: 4, shade: null }); g.shape([[930, 676], [926, 616], [936, 590], [952, 608], [984, 608], [1000, 588], [1008, 616], [1010, 676]], '#17131a', { w: 3, shade: null }); g.line([[1004, 670], [1044, 646], [1038, 610]], 10); for (const x of [950, 984]) { g.dot(x, 634, 9, 7, '#ffe07a'); g.dot(x, 634, 2.4, 6); }
+  } else g.shape([[930, 734], [936, 676], [1012, 676], [1018, 734]], '#a5532f', { hatch: 7 }); if (n === 1) for (let i = 0; i < 7; i++) { const a = -2.7 + i * 0.4; g.shape([[966, 680], [970 + Math.cos(a) * 60, 640 + Math.sin(a) * 60], [974 + Math.cos(a) * 118, 660 + Math.sin(a) * 126], [980, 680]], i % 2 ? '#4f8a5c' : '#3c6a4a', { w: 3.4, hatch: 0 }); }
   bulb(g, c, 466, 84, 'rgba(255,196,100,.5)'); withLift(c); return el;
 };
 

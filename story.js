@@ -58,6 +58,8 @@ export const HOW = [
   'A day has six hours. Checking a guest takes one, cooking takes one, and bigger jobs take two. Reading, watching, listening and walking are free.',
   'Each morning there is post on the reception desk. The names have run, but the stamp and the postmark show where a letter came from, and the register shows where people are from. Hold a letter over the lamp to read a little through the paper.',
   'Giving someone a letter takes an hour. A real person whose letter arrives unopened will help you. Listen to what they say it says.',
+  'Every day there are three different things to play around the hotel, for an hour each. Do one well and it will help you: food, a life ring, a locked floor, or something you did not know about a guest.',
+  'Once a day you can take the boat out from the lounge window, for two hours. Search the lit doorways along the road, and be home before the tide turns. Your lamp shows you the way, and shows you to whatever is under the road.',
   'Something hits the hotel every night. The newspaper, the television and the view from the terrace tell you what is coming, so that you can get ready.',
   'If something got in, it may take someone on its own floor or the next one. The neighbours hear which way it came, and will tell you once they have eaten. It will lie about that.',
   'Never spend two nights alone.',
@@ -120,4 +122,24 @@ export const SEVENTH = [
   { id: 'trieste', name: 'Anton Kovac', city: 'TRIESTE', text: ['Anton. I asked at the office for your wages. They showed me the book. It has your number in it, and no name.', 'So I wrote your name in the margin myself, very small, when he looked away.'] },
   { id: 'goa', name: 'Vithal More', city: 'GOA', text: ['Vithal. I walked to the post office with this, which is nineteen miles, so read it twice.', 'They say the sea took back the whole street. I say my brother has good lungs.'] },
 ].map((x) => ({ ...x, kind: 'letter', by: 'reader', title: `To ${x.name}, the seventh floor` }));
-export const HOOK = { 1: 'One of the hooks is dry. There is a cap on it, and a name above it, in my own handwriting.', 2: 'Two of the hooks are dry. There is a cap on each, and a name above it, in my own handwriting.' };
+export const HOOK = { 3: 'Three of the hooks are dry. There is a cap on each, and a name above it, in my own handwriting.', 4: 'Four of the hooks are dry. There is a cap on each, and a name above it, in my own handwriting. I had not known that I remembered so much.', 1: 'One of the hooks is dry. There is a cap on it, and a name above it, in my own handwriting.', 2: 'Two of the hooks are dry. There is a cap on each, and a name above it, in my own handwriting.' };
+
+// ---------- things to play by day ----------
+export const TASK = {
+  carrom: { name: 'Play carrom', who: 'Who will you play?', how: 'First to four coins wins. Pull back anywhere on the board and let go to shoot. Tap your line to move along it. Or use the arrows to aim, A and D to move, and space.', play: 'Pocket a coin and you go again.', win: 'You have to watch somebody’s hands for a long time to beat them at carrom.', lose: 'They clear the board, and line up the coins by size. I have learned nothing, and I enjoyed it.' },
+  fish: { name: 'Fish down the stairs', how: 'Move the hook with the mouse, a finger or the arrows. Bring what you catch back up to the surface. A tin is worth two plates.', play: 'Keep away from the hands.', win: 'Dinner. Some of it is still in its tin.', lose: 'The sea is keeping its own kitchen tonight.' },
+  dial: { name: 'Search the short wave', how: 'Hold and drag, or use the arrows, to turn the dial. When a voice comes clear, keep it there. One of the three is fainter than the others.', play: 'The battery is nearly flat.', lose: 'Only the weather, and a band playing in a room that is filling up.' },
+  dish: { name: 'Cook a favourite dish', who: 'Who will you cook for?', how: 'Put three things in the pot. Then stir, and stop the spoon in the warm part at least twice out of three.', joy: 'Nobody could pretend that.', flat: 'They eat it the way you would post a letter.', kind: 'It is not what they asked for. They could be anybody.', burnt: 'It was the right dish, and I burnt it. They could be anybody.', stir: 'Now stir. Stop the spoon while it is in the warm part.' },
+  wires: { name: 'Mend the lift', how: 'Tap a square to turn it, or use the arrows and space. Join the red plug to the bulb. Squares with screws in them are stuck.', play: 'The fuse will not last long.', win: 'The bulb comes on, and the lift says my name, or something near it. I can lock one floor tonight.', lose: 'There goes the fuse. The lift will do as it likes tonight, as usual.', locked: 'That floor is locked. Nothing will come into it from the others.' },
+  cat: { name: 'Follow the Admiral', how: 'Watch which rooms the cat’s eyes open in. Then go the same way, in the same order. There are three trails, each longer than the last. Two are enough.', play: 'He does not wait.', win: 'Behind the boiler there is a hole I have never seen. The Admiral has made his bed in there, in a life ring.', lose: 'The Admiral looks back once, to see if I am worth it.' },
+};
+export const COUNT = { 1: 'Listen. One of those at your gate tonight has borrowed a face. Only one. Count them in, liftman.', 2: 'Listen. Two of those at your gate tonight have borrowed a face. Two. Count them in, liftman.' };
+export const BOAT = {
+  name: 'The road outside', how: 'Hold on the water, or use the arrows, to row. With the lamp lit, keep still in front of a doorway to search it. Something follows the light. Put the lamp out and it loses you, but you will not see what is in the way.',
+  row: 'Be home before the tide turns.', got: 'Into the bag. Home, or one more?', bite: 'The boat jumps. Something is gone from the bag.', knock: 'Wood on wood. It will have heard that.', late: 'The water is coming back up the road. Go home.', dry: 'That was the last of the oil.',
+  home: 'I tie the boat to the window. The sill is wet already, as if somebody climbed in before me.', empty: 'I come home with wet feet and nothing in the bag. It is still a good boat.', tide: 'The tide carries me home by the collar. The whole day is gone, and there are people at the gate.', sunk: 'The sea puts me back on my own step, the way a cat brings things in. The bag is gone.',
+};
+export const FOUND = {
+  grocer: 'The grocer has left a note. Take what you like, we have gone up the hill. I take four plates, and leave him the lemons.', chemist: 'Matches, dry, in the chemist’s top drawer. People will stay for one more question if there is a light to look at.',
+  post: 'One old letter, stuck to the floor of the post office. It is for the seventh floor, like the others.', cinema: 'A life ring, from beside the cinema screen. The film is still running in there. Nobody is watching, and everybody is clapping.',
+};

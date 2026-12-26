@@ -4,11 +4,15 @@ import { rng } from './paint.js';
 import { MAP, LIFT, FEET as FLOOR, SCREEN, picture, photograph, sandbags, prints } from './places.js';
 import { LETTER, drawLetter } from './post.js';
 import * as R from './rules.js';
-import { CAST, WHY, CHECK_TEXT, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY, PRESS, PRESSED, SULK, NOT_MINE, ALL_MINE, OPENED } from './cast.js';
-import { INTRO, NIGHT, RADIO, LOG, PAPERS, SEVEN, LOST, LAST, BED, NEWS, TAKEN, ALONE, HOW, CALLS, NOSTATION, TV, VIEW, DONE, EVENT, NEWSPAPER, LEFT, SACK, GIFT, UP, SEVENTH, HOOK } from './story.js';
-import { play, speak, hush, setVolume, volume, loadVoices, ambience, heartbeat } from './sound.js';
+import { TASKS, GAMES, PACE } from './tasks.js';
+import { drawTask } from './board.js';
+import * as B from './boat.js';
+import { drawTrip, drawChart, rowOf } from './road.js';
+import { CAST, WHY, CHECK_TEXT, EXCUSE, HEARD, CAT, ABOUT, WATCHED, HUNGRY, PRESS, PRESSED, SULK, NOT_MINE, ALL_MINE, OPENED, DISHES, FLAT, KIND, TRACE, RESCUE } from './cast.js';
+import { INTRO, NIGHT, RADIO, LOG, PAPERS, SEVEN, LOST, LAST, BED, NEWS, TAKEN, ALONE, HOW, CALLS, NOSTATION, TV, VIEW, DONE, EVENT, NEWSPAPER, LEFT, SACK, GIFT, UP, SEVENTH, HOOK, TASK, COUNT, BOAT, FOUND as FINDS } from './story.js';
+import { play, speak, hush, setVolume, volume, loadVoices, ambience, heartbeat, hiss } from './sound.js';
 
-const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), SAVE = 'lift-save-4', FOUND = 'lift-found', SET = 'lift-settings', ME = 'liftman';
+const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), SAVE = 'lift-save-5', FOUND = 'lift-found', SET = 'lift-settings', ME = 'liftman';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 await document.fonts.load('20px Almendra');
 
@@ -28,16 +32,19 @@ let heat = 0;
 // The liftman's face: a passing feeling, and otherwise whatever suits the moment.
 const mind = { mood: 'calm', until: 0 };
 const feel = (mood, secs = 5) => { mind.mood = mood; mind.until = before + secs; };
-const mood = () => (before < mind.until ? mind.mood : g?.phase === 'night' && g.event?.kind === 'blackout' && !g.event.held ? 'uneasy' : stage.heat > 0.7 ? 'afraid' : stage.heat > 0.3 ? 'uneasy' : stage.place === 'scope' || stage.place === 'post' ? 'curious' : 'calm');
+const mood = () => (stage.place === 'trip' && !game.s.thing.rest && B.near(game.s) < 700 ? (B.near(game.s) < 360 ? 'afraid' : 'uneasy') : before < mind.until ? mind.mood : g?.phase === 'night' && g.event?.kind === 'blackout' && !g.event.held ? 'uneasy' : stage.heat > 0.7 ? 'afraid' : stage.heat > 0.3 ? 'uneasy' : stage.place === 'scope' || stage.place === 'post' ? 'curious' : 'calm');
 // The liftman on foot. He goes `to` a place, then does `then`. `key` is the arrow being held, `on` is whether he may move.
 const me = { x: LIFT, to: null, then: null, key: 0, face: 1, step: null, busy: false, on: false, view: 800 };
 const scope = { at: [800, 450], to: [800, 450], seen: [], hold: 0, aim: -1 };
 // The letter on the desk. `turn` goes from 0 (front) to 1 (back), `lamp` is on while you hold the letter over it.
 const post = { i: 0, back: false, turn: 0, slide: 0, lamp: false, at: [0, 0], to: [0, 0], hold: 0, sides: new Map() };
+// Whatever is being played by hand: a task on its board, or the boat on the road. `touch` is the pointer and the keys.
+const game = { id: null, who: null, s: null, on: false, view: 0, noise: {}, done: null };
+const touch = { x: 0, y: 0, used: false, down: false, tap: false, act: false, push: null, keys: new Set() };
 // Slow camera moves for the menu and the opening: what is shown, where the camera goes from and to (x, y, zoom), and for how long.
 const shot = (img, from, to = from, secs = 1) => ({ place: 'shot', who: null, zoom: 0, still: false, shot: { img, from, to, secs, since: before } });
 const HOME = shot('outside', [800, 450, 1.03]).shot;
-const set = (o) => { if (o.place) ambience(o.place === 'room' ? (o.room.startsWith('floor') ? 'floor' : 'house') : o.place === 'tv' || o.place === 'post' ? 'house' : o.place === 'scope' ? 'menu' : o.place !== 'shot' ? o.place : o.shot === HOME || o.shot.img !== 'house' ? 'menu' : 'house'); Object.assign(stage, 'zoom' in o ? { exam: null } : {}, o); $('buttons').classList.toggle('faint', stage.still && !!stage.who && stage.going !== 'down'); lastBoil = -1; };
+const set = (o) => { if (o.place) ambience(o.place === 'room' ? (o.room.startsWith('floor') ? 'floor' : 'house') : ['tv', 'post', 'game'].includes(o.place) ? 'house' : o.place === 'trip' ? 'road' : o.place === 'scope' ? 'menu' : o.place !== 'shot' ? o.place : o.shot === HOME || o.shot.img !== 'house' ? 'menu' : 'house'); Object.assign(stage, 'zoom' in o ? { exam: null } : {}, o); document.body.classList.toggle('play', stage.place === 'game' || stage.place === 'trip'); $('buttons').classList.toggle('faint', stage.still && !!stage.who && stage.going !== 'down'); lastBoil = -1; };
 
 const looks = (id) => ({ ...(id === stage.who && stage.exam ? { [stage.exam]: g.people[id].seen[stage.exam] } : {}), drip: g.people[id].signs.includes('drip') });
 const tint = (c, w, h, cool = 'rgba(70,150,170,.34)', warm = 'rgba(255,160,60,.30)') => {
@@ -62,6 +69,7 @@ const stand = (t, seed) => { pose(bc, 360, 470, 180, 450, () => { if (me.face > 
 const narrow = () => innerWidth <= 820;
 const fitted = () => { // how the 1600 by 900 picture sits in the window
   if (stage.place === 'house' && narrow()) { const s = innerWidth / 1230; return { s, x: -185 * s, y: 150 }; }
+  if (stage.place === 'trip' && narrow()) { const s = innerWidth / 740; return { s, x: innerWidth / 2 - 800 * s, y: Math.max(130, (innerHeight - 900 * s) / 2) }; }
   const s = Math.max(innerWidth / W, innerHeight / H), focus = stage.place === 'room' ? me.view : stage.place === 'scope' ? scope.at[0] : stage.place === 'tv' ? 730 : narrow() && stage.place !== 'shot' && stage.place !== 'post' ? 740 : 800; return { s, x: Math.min(0, Math.max(innerWidth - W * s, innerWidth / 2 - focus * s)), y: (innerHeight - H * s) / 2 };
 };
 const spotOf = (id) => { const f = g.people[id].floor; return [SPOTS[R.housed(g, f).indexOf(id)][0], base(f)]; };
@@ -241,11 +249,28 @@ const paintPost = (t, still) => {
   glow(ctx, lx, ly, reach * 2, 'rgba(255,176,84,.55)'); ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, flame, 0, 7); ctx.clip(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(k, k); ctx.drawImage(side(post.i, 'inside'), -w / 2, -h / 2, w, h); ctx.restore();
   const e = ctx.createRadialGradient(lx, ly, flame * 0.35, lx, ly, flame); e.addColorStop(0, 'rgba(255,240,190,.28)'); e.addColorStop(0.7, 'rgba(120,60,20,.06)'); e.addColorStop(1, 'rgba(8,6,20,.72)'); ctx.fillStyle = e; ctx.beginPath(); ctx.arc(lx, ly, flame, 0, 7); ctx.fill();
 };
+// ---------- things played by hand ----------
+const tabletop = () => { const s = narrow() ? innerWidth / 790 : Math.min(innerWidth / 1000, innerHeight * 0.76 / 640); return { s, x: innerWidth / 2, y: narrow() ? (innerHeight + 60) / 2 : innerHeight * 0.055 + 320 * s }; }; // where a board of 760 by 640 lies
+const spotOn = (id) => { const [room, r] = Object.entries(MAP).find(([, x]) => id in x.spots); return [room, r.spots[id][0]]; };
+const paintGame = (t, still, d) => { ctx.drawImage(picture(spotOn(game.id)[0]), 0, 0, W, H); ctx.fillStyle = 'rgba(9,7,20,.68)'; ctx.fillRect(0, 0, W, H); const f = tabletop(); ctx.save(); ctx.setTransform(f.s * d, 0, 0, f.s * d, f.x * d, f.y * d); drawTask(ctx, game.id, game.s, t, still); ctx.restore(); };
+const paintTrip = (t, still, fit) => { drawTrip(ctx, game.s, game.view, t, still, mood()); const w = narrow() ? 560 : 520; drawChart(ctx, game.s, W / 2 - w / 2, Math.max(0, -fit.y / fit.s) + 48, w); };
+// What can be heard: a sound for each number that goes up.
+const NOISE = {
+  carrom: (s) => ({ clack: s.hits, fine: s.me }), fish: (s) => ({ slam: s.grabs ?? 0, splash: s.landed.length, tick: +!!s.load }), dial: (s) => ({ fine: s.heard.length }), dish: (s) => ({ tick: s.pot.length, clack: s.stirs.length }),
+  wires: (s) => ({ tick: s.turns }), cat: (s) => ({ purr: s.mode === 'show' ? Math.floor(s.t / PACE) + 1 : 0, tick: s.got * 9 + s.step }), trip: (s) => ({ slam: s.bites, thud: s.knocks, bell: s.bag.length + s.lost.length }),
+};
+const playOn = (dt) => {
+  const s = game.s, k = touch.keys, any = (...x) => +x.some((q) => k.has(q)), slide = any('d') - any('a'), h = { ...touch, slide, dx: any('ArrowRight', 'd') - any('ArrowLeft', 'a'), dy: any('ArrowDown', 's') - any('ArrowUp', 'w') };
+  if (stage.place === 'trip') { B.step(s, dt, { ...h, x: h.x - W / 2 + game.view, y: rowOf(h.y) }); atSea(s, dt); } else { GAMES[game.id].step(s, dt, h); if (s.mode === 'stir' && !game.noise.clack && $('note').textContent !== TASK.dish.stir) $('note').textContent = TASK.dish.stir; if (game.id === 'dial') hiss(s.over ? 0 : 1 - s.clear * 0.95); }
+  touch.tap = touch.act = false; touch.push = null; const now = NOISE[game.id](s); for (const [name, n] of Object.entries(now)) if (n > (game.noise[name] ?? 0)) play(name); game.noise = now;
+  if (s.over) { game.on = false; hiss(0); game.done(); }
+};
 // Keep the light on the middle of the letter for a moment and you can make out the words.
 const readThrough = (dt) => { const m = g.mail[post.i], near = post.lamp && m && !m.lit && Math.hypot(post.at[0], post.at[1] * 1.6) < LAMP()[3] * 0.6; post.hold = near ? post.hold + dt : 0; if (post.hold > 0.7) { m.lit = true; post.hold = 0; save(); play('fine'); desk(); } };
 
 const frame = (ms) => {
   const t = ms / 1000, dt = Math.min(0.05, t - before), still = calm.matches, boil = still ? 0 : Math.floor(t * 7); before = t;
+  if (game.on && (stage.place === 'game' || stage.place === 'trip') && !document.querySelector('dialog[open]')) playOn(dt); if (stage.place === 'trip') game.view += (game.s.x + game.s.face * (narrow() ? 110 : 170) - game.view) * Math.min(1, dt * 2.6);
   if (stage.place === 'scope') steady(dt); else if (stage.place === 'post') readThrough(dt);
   if (stage.place === 'room') { move(t, dt); place(); if (me.step !== null || me.busy) stand(still ? 0 : t, 40 + boil % 3); }
   if (boil !== lastBoil) { lastBoil = boil; redraw(still ? 0 : t, boil); }
@@ -254,8 +279,8 @@ const frame = (ms) => {
   const upstairs = stage.place === 'floor', low = stage.exam === 'hands', tall = !stage.who ? 0 : low ? VISITORS[stage.who].hands - 24 : VISITORS[stage.who].head - 40, feet = upstairs ? 802 : WATER + 26;
   const z = 1.03 + zoom * (upstairs ? 1.2 : 1.47), aim = Math.min(1, zoom), fx = W / 2 + (740 - W / 2) * aim, fy = H / 2 + (feet - tall * (upstairs ? 1.12 : 1) - H / 2) * aim, fit = fitted(), d = view.width / innerWidth;
   const layer = (c, depth, draw) => { c.save(); if (c === ctx) { c.translate(W / 2 - cam[0] * 16 * depth, H / 2 - cam[1] * 8 * depth); c.scale(z, z); c.translate(-fx, -fy); } draw(c); c.restore(); };
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = stage.place === 'house' ? '#1c4552' : '#0b1016'; ctx.fillRect(0, 0, view.width, view.height); if (stage.place === 'house') { ctx.fillStyle = '#6f8095'; ctx.fillRect(0, 0, view.width, view.height * 0.25); } ctx.setTransform(fit.s * d, 0, 0, fit.s * d, fit.x * d, fit.y * d);
-  if (stage.place === 'lobby') paintLobby(t, still, layer); else if (stage.place === 'shot') paintShot(t, still); else if (stage.place === 'house') paintHouse(t, still, layer); else if (stage.place === 'room') paintRoom(t, still, layer); else if (stage.place === 'tv') paintTv(t, still, layer); else if (stage.place === 'scope') paintScope(t, still); else if (stage.place === 'post') paintPost(t, still); else paintLanding(t, still, layer);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = stage.place === 'house' ? '#1c4552' : '#0b1016'; ctx.fillRect(0, 0, view.width, view.height); if (stage.place === 'house') { ctx.fillStyle = '#6f8095'; ctx.fillRect(0, 0, view.width, view.height * 0.25); } if (stage.place === 'trip') { ctx.fillStyle = '#080b1c'; ctx.fillRect(0, 0, view.width, view.height); } ctx.setTransform(fit.s * d, 0, 0, fit.s * d, fit.x * d, fit.y * d);
+  if (stage.place === 'lobby') paintLobby(t, still, layer); else if (stage.place === 'shot') paintShot(t, still); else if (stage.place === 'house') paintHouse(t, still, layer); else if (stage.place === 'room') paintRoom(t, still, layer); else if (stage.place === 'tv') paintTv(t, still, layer); else if (stage.place === 'scope') paintScope(t, still); else if (stage.place === 'post') paintPost(t, still); else if (stage.place === 'game') paintGame(t, still, d); else if (stage.place === 'trip') paintTrip(t, still, fit); else paintLanding(t, still, layer);
   if (stage.place === 'lobby' && zoom < 0.98) { ctx.save(); ctx.globalAlpha = 1 - zoom; ctx.translate(W / 2 - cam[0] * 46, H / 2 - cam[1] * 20); ctx.scale(1 + zoom, 1 + zoom); ctx.drawImage(near, -W / 2 - 100, -H / 2 - 60); ctx.restore(); }
   if (stage.place === 'lobby' && heat > 0.02) { // the walls close in, in time with the heart
     const e = ctx.createRadialGradient(760, 430, 520 - heat * 230 + (still ? 0 : Math.sin(t * (5 + heat * 5)) * 14 * heat), 760, 430, 980 - heat * 160); e.addColorStop(0, 'rgba(20,2,10,0)'); e.addColorStop(1, `rgba(20,2,10,${0.85 * heat})`); ctx.fillStyle = e; ctx.fillRect(-100, -100, W + 200, H + 200);
@@ -263,7 +288,7 @@ const frame = (ms) => {
   if (stage.place === 'lobby' && stage.going === 'rush') { const s = t - stage.since; if (s > 1.05 || still) { ctx.fillStyle = 'rgba(6,5,14,.96)'; ctx.fillRect(-300, -300, W + 600, H + 600); ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, s - 1.6)); if (narrow()) ctx.drawImage(palms, 740 - W * 0.24, 250, W * 0.48, H * 0.48); else ctx.drawImage(palms, 0, 0, W, H); ctx.restore(); } }
   if (stage.place === 'lobby' && g?.phase === 'night' && g.event?.kind === 'blackout' && !g.event.held) { const l = 1 + (still ? 0 : 0.04 * Math.sin(t * 9)), e = ctx.createRadialGradient(870, 560, 60, 870, 560, 560 * l); e.addColorStop(0, 'rgba(5,6,16,.12)'); e.addColorStop(0.55, 'rgba(5,6,16,.5)'); e.addColorStop(1, 'rgba(5,6,16,.95)'); ctx.fillStyle = e; ctx.fillRect(-200, -200, W + 400, H + 400); }
   ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.42; ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, W, H); ctx.restore();
-  if (stage.place !== 'house') { const e = ctx.createRadialGradient(W / 2, H * 0.46, 420, W / 2, H * 0.5, 1020); e.addColorStop(0, 'rgba(8,8,20,0)'); e.addColorStop(1, 'rgba(8,8,20,.86)'); ctx.fillStyle = e; ctx.fillRect(0, 0, W, H); }
+  if (!['house', 'trip', 'game'].includes(stage.place)) { const e = ctx.createRadialGradient(W / 2, H * 0.46, 420, W / 2, H * 0.5, 1020); e.addColorStop(0, 'rgba(8,8,20,0)'); e.addColorStop(1, 'rgba(8,8,20,.86)'); ctx.fillStyle = e; ctx.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 };
 
@@ -276,7 +301,7 @@ const offer = (list) => {
 };
 const wait = (ms) => new Promise((done) => { setTimeout(done, calm.matches ? Math.min(ms, 300) : ms); });
 const finish = (speech) => Promise.all([wait(2600), Promise.race([speech, wait(9000)])]); // time to hear them out
-const cut = async (change) => { telling++; me.on = false; document.body.classList.remove('roam'); nerve(null); heartbeat(0); document.body.classList.remove('film'); hush(); offer([]); $('tags').replaceChildren(); $('dark').classList.add('on'); await wait(480); zoom = 0; change(); $('dark').classList.remove('on'); };
+const cut = async (change) => { telling++; me.on = false; document.body.classList.remove('roam'); nerve(null); heartbeat(0); hiss(0); game.on = false; document.body.classList.remove('film'); hush(); offer([]); $('tags').replaceChildren(); $('dark').classList.add('on'); await wait(480); zoom = 0; change(); $('dark').classList.remove('on'); };
 // Pages of story: [words, who says them, what else happens]. Spoken and shown together. Each page turns itself
 // once it has been said and there has been time to read it, unless that is switched off in the settings.
 let telling = 0; const auto = { on: true };
@@ -293,7 +318,7 @@ const save = () => { try { if (g.phase === 'over') localStorage.removeItem(SAVE)
 const read = (k, other) => { try { return JSON.parse(localStorage.getItem(k)) ?? other; } catch { return other; } };
 const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
 const load = () => read(SAVE, null);
-const when = () => { $('when').textContent = !g ? '' : g.phase === 'night' ? `Night ${g.night}. ${g.queue.length} at the gate` : g.phase === 'day' ? `Day ${g.night}. ${g.hours} ${g.hours === 1 ? 'hour' : 'hours'} left` : ''; };
+const when = () => { $('when').textContent = !g ? '' : g.phase === 'night' ? `Night ${g.night}. ${g.queue.length} at the gate${g.told?.night === g.night ? `. The short wave said ${g.told.n === 1 ? 'one' : 'two'}` : ''}` : g.phase === 'day' ? `Day ${g.night}. ${g.hours} ${g.hours === 1 ? 'hour' : 'hours'} left` : ''; };
 
 const seenText = (id, sign) => CHECK_TEXT[sign][g.people[id].seen[sign]];
 const checks = (id, after, spent) => R.knownChecks(g).map((sign) => [CHECK_TEXT[sign].do, () => {
@@ -306,7 +331,7 @@ const arrive = () => {
 };
 const gate = (line, note = '') => {
   const id = R.visitor(g), p = g.people[id], c = CAST[id], spent = p.patience < 1, badly = Object.values(p.seen).filter((v) => v === 'bad').length + (p.slipped ? 1 : 0); when(); nerve(p.patience);
-  stage.heat = Math.min(1, (R.PATIENCE - p.patience) * 0.2 + badly * 0.25 + (p.pressed === 'crack' ? 0.4 : 0)); heartbeat(stage.heat);
+  stage.heat = Math.min(1, Math.max(0, R.PATIENCE - p.patience) * 0.2 + badly * 0.25 + (p.pressed === 'crack' ? 0.4 : 0)); heartbeat(stage.heat);
   say(line, note || (spent ? 'They have had enough of questions. Decide.' : p.patience === R.PATIENCE && g.night === 1 && g.queue.length === g.nights[0].length ? 'You have three questions or checks for each visitor. Then decide.' : ''));
   const question = (what, answer) => () => { const a = R.ask(g, id, what); save(); set({ zoom: 0.35 + 0.2 * (R.PATIENCE - p.patience) }); if (a === 'slip') feel('afraid'); else feel('stern', 3); const said = a === 'slip' ? c.slip : answer, asked = what === 'why' ? WHY : c.q; gate(said); speak(...(asked.startsWith('(') ? [] : [[ME, asked]]), [id, said]); };
   const free = R.openFloors(g).some((f) => R.hasRoom(g, f));
@@ -322,7 +347,7 @@ const accuse = (id) => {
 };
 const nerve = (left) => { // one lit match for each question they will still answer
   $('nerve').hidden = left === null; if (left === null) return; $('nerve').setAttribute('aria-label', `${left} ${left === 1 ? 'question' : 'questions'} left`);
-  $('nerve').replaceChildren(...Array.from({ length: R.PATIENCE }, (_, i) => Object.assign(document.createElement('i'), { className: i < left ? 'lit' : '' })));
+  $('nerve').replaceChildren(...Array.from({ length: R.PATIENCE + (g.extra ?? 0) }, (_, i) => Object.assign(document.createElement('i'), { className: i < left ? 'lit' : '' })));
 };
 // Turning someone away takes a few seconds, and you can still change your mind.
 const turnAway = (id) => {
@@ -376,6 +401,7 @@ const guestAt = (door) => R.housed(g, MAP[stage.room].lift)[door === 'doorA' ? 0
 const JOBS = { cook: () => `Cook for ${R.housed(g).length}`, bags: () => 'Carry sandbags to the gate', generator: () => 'Get the generator ready' };
 const NAMES = { left: () => ({ kitchen: '← Kitchen', reception: '← Reception' })[MAP[stage.room].left], right: () => ({ reception: 'Reception →', lounge: 'Lounge →' })[MAP[stage.room].right], lift: () => 'Lift', wireless: () => 'Wireless', lost: () => 'Look in the cupboard', post: () => (g.mail.length ? `Letters (${g.mail.length})` : 'No letters'), newspaper: () => 'Newspaper', phone: () => 'Telephone', tv: () => 'Television', scope: () => 'Telescope' };
 const label = (id) => {
+  if (TASKS.includes(id)) return g.done[id] ? 'Done for today' : `${TASK[id].name}: 1 hour`; if (id === 'boat') return g.done.boat ? 'The tide is in' : `Take the boat out: ${R.ROW} hours`;
   if (JOBS[id]) return g.done[id] ? 'Done for today' : `${JOBS[id]()}: ${R.JOBS[id]} ${R.JOBS[id] === 1 ? 'hour' : 'hours'}`;
   if (id.startsWith('door')) { const who = guestAt(id); return who ? CAST[who].short : 'Empty room'; }
   return NAMES[id]();
@@ -388,9 +414,9 @@ const roam = (room, x) => {
 const ready = (line, note = '') => {
   document.body.classList.add('roam'); me.on = true; when(); save(); say(line, note);
   offer([['Things to do', plans], ['Open the gate', () => { if (R.startNight(g)) { save(); cut(nightfall); } }, { off: R.wet(g).length }]]);
-  $('tags').replaceChildren(...Object.keys(MAP[stage.room].spots).map((id) => {
-    const b = document.createElement('button'); b.textContent = label(id); b.dataset.spot = id; b.disabled = JOBS[id] ? !R.canDo(g, id) : (id.startsWith('door') && !guestAt(id)) || (id === 'post' && !g.mail.length);
-    b.classList.toggle('new', ['wireless', 'lost', 'newspaper', 'phone', 'tv', 'scope', 'post'].includes(id) && !g.used.includes(id));
+  $('tags').replaceChildren(...Object.keys(MAP[stage.room].spots).filter((id) => !TASKS.includes(id) || R.today(g).includes(id)).map((id) => {
+    const b = document.createElement('button'); b.textContent = label(id); b.dataset.spot = id; b.disabled = JOBS[id] ? !R.canDo(g, id) : TASKS.includes(id) ? !R.canPlay(g, id) : id === 'boat' ? !R.canRow(g) : (id.startsWith('door') && !guestAt(id)) || (id === 'post' && !g.mail.length);
+    b.classList.toggle('new', ['wireless', 'lost', 'newspaper', 'phone', 'tv', 'scope', 'post'].includes(id) ? !g.used.includes(id) : (id === 'boat' || TASKS.includes(id)) && !b.disabled);
     b.onclick = () => { b.blur(); if (me.on) { me.to = MAP[stage.room].spots[id][0]; me.then = () => use(id); } }; return b;
   })); place();
 };
@@ -400,6 +426,7 @@ const use = async (id) => {
   if (id === 'left' || id === 'right') { const room = MAP[stage.room][id]; return cut(() => roam(room, id === 'left' ? 1480 : 125)); }
   if (id === 'lift') { play('bell'); return cut(() => board(MAP[stage.room].lift)); }
   if (id.startsWith('door')) { const who = guestAt(id); play('knock'); return cut(() => { set({ place: 'floor', who, zoom: 0 }); visit(who); }); }
+  if (id === 'boat') return cut(launch); if (TASKS.includes(id)) return TASK[id].who ? company(id) : cut(() => sit(id));
   if (JOBS[id]) {
     if (!R.work(g, id)) return; me.on = false; me.busy = true; hush(); offer([]); $('tags').replaceChildren(); when(); save(); play(id === 'cook' ? 'paper' : 'ride'); await wait(2400); if (stage.place !== 'room') return;
     me.busy = false; play('fine'); ready('', DONE[id]); return speak([ME, DONE[id]]);
@@ -413,6 +440,36 @@ const use = async (id) => {
   if (id === 'tv') return cut(watch);
   if (id === 'scope') return cut(look);
 };
+// Sitting down to play something. It costs its hour once you start, won or lost.
+const company = (id) => { me.on = false; $('tags').replaceChildren(); say(TASK[id].who, id === 'dish' ? 'Everybody has something they would eat if they could have anything.' : 'You will be looking at their hands for a while.'); offer([...R.housed(g).map((who) => [CAST[who].short, () => cut(() => sit(id, who))]), ['Nobody', () => ready(''), { look: 'wide' }]]); };
+const sit = (id, who = null) => {
+  const x = TASK[id], back = () => cut(() => roam(...spotOn(id))), about = id === 'dish' ? DISHES[who] : { flood: g.flood }, wish = id === 'dish' ? `${CAST[who].short}: “${DISHES[who].hint}”` : '';
+  Object.assign(game, { id, who, s: GAMES[id].make(rng(g.seed + g.night * 31), about), on: false, noise: {}, done: () => rise(back) }); Object.assign(touch, { used: false, down: false, tap: false }); set({ place: 'game', who: null, zoom: 0 }); when(); say(wish || x.name, x.how);
+  offer([['Start: 1 hour', () => { if (!R.begin(g, id)) return; save(); when(); game.on = true; document.activeElement?.blur(); if (wish) say(wish, 'Pick three things.'); else say(x.name, x.play); offer([['Give up', () => { game.s.over = true; game.on = false; hiss(0); game.done(); }, { look: 'wide quiet' }]]); }, { look: 'wide' }], ['Not now', back, { look: 'wide quiet' }]]);
+};
+const plates = (n) => `${n} ${n === 1 ? 'plate' : 'plates'} for the kitchen.`;
+const rise = (back) => { // what came of it
+  const { id, who, s } = game, x = TASK[id], how = R.finish(g, id, s, who), up = ['Get up', back, { look: 'wide' }]; save(); when(); let by = ME, line = s.win ? x.win : x.lose, note = '';
+  if (id === 'dish') { by = who; line = { joy: DISHES[who].joy, flat: FLAT, kind: KIND }[how]; note = how === 'kind' && s.got === 3 ? x.burnt : x[how]; } else if (id === 'dial' && how) { by = 'caller'; line = `“${COUNT[how]}”`; } else if (id === 'carrom' && how) note = seenText(who, how); else if (id === 'fish') note = `${plates(how)}${s.boots ? ` And ${s.boots === 1 ? 'a boot' : `${s.boots} boots`}, all left feet.` : ''}`; else if (id === 'cat' && how) note = `You have ${g.rings} life ${g.rings === 1 ? 'ring' : 'rings'}.`;
+  const bad = id === 'dish' ? how === 'flat' : id === 'carrom' && g.people[who].seen[how] === 'bad'; feel(bad ? 'afraid' : s.win ? 'relieved' : 'sad', 6); play(bad || !s.win ? 'wrong' : 'fine'); say(line, note); speak([by, id === 'dial' && how ? COUNT[how] : line]);
+  offer(how === 'wires' ? [...R.openFloors(g).toReversed().map((f) => { const n = R.housed(g, f); return [`Lock floor ${f}${n.length ? `: ${n.map((i) => CAST[i].short).join(', ')}` : ''}`, () => { R.lock(g, f); save(); play('slam'); say(x.locked, `Floor ${f}, until morning.`); speak([ME, x.locked]); offer([up]); }, { look: 'wide' }]; })] : [up]);
+};
+// Out of the lounge window and along the road.
+const launch = () => {
+  Object.assign(game, { id: 'trip', who: null, s: B.newTrip(rng(g.seed + g.night * 77), g.night), on: false, view: 520, noise: {}, told: {}, done: ashore }); Object.assign(touch, { used: false, down: false }); set({ place: 'trip', who: null, zoom: 0 }); when(); say(BOAT.name, BOAT.how);
+  offer([[`Row out: ${R.ROW} hours`, () => { if (!R.row(g)) return; save(); game.on = true; document.activeElement?.blur(); say('', BOAT.row); oars(); }, { look: 'wide' }], ['Not today', () => cut(() => roam(...spotOn('boat'))), { look: 'wide quiet' }]]);
+};
+const oars = () => { const s = game.s; offer([[s.lamp ? 'Put out the lamp' : B.canLight(s) ? 'Light the lamp' : s.oil ? 'The lamp is wet' : 'No oil left', flicker, { look: 'wide', off: !s.lamp && !B.canLight(s) }]]); const b = $('buttons').firstChild; b.onpointerdown = flicker; b.onclick = (e) => { if (!e.detail) flicker(); }; }; // at once, so that one thumb can row while the other works the lamp
+const flicker = () => { if (!game.on) return; B.toggle(game.s); play('tick'); oars(); };
+const atSea = (s) => { // what the liftman notices while he rows
+  const was = game.told, now = { got: s.bag.length + s.lost.length, bite: s.bites, knock: s.knocks, late: +(s.time < 25), dry: +!s.oil }; for (const k of Object.keys(now)) if (now[k] > (was[k] ?? 0)) say('', BOAT[k]); if (now.bite > (was.bite ?? 0)) feel('afraid', 4);
+  const lamp = `${s.lamp}${B.canLight(s)}`; if (lamp !== was.lamp) oars(); game.told = { ...now, lamp }; const close = s.thing.rest ? 0 : Math.max(0, 1 - B.near(s) / 900); heartbeat(close > 0.1 ? close : 0);
+  const clock = `Tide ${Math.max(0, Math.ceil(s.time))} s. Lamp ${Math.ceil(s.oil / B.OIL * 100)}%`; if ($('when').textContent !== clock) $('when').textContent = clock;
+};
+const ashore = async () => {
+  const how = game.s.over, got = R.land(g, how, game.s.bag); save(); heartbeat(0); offer([]); say(''); play(how === 'home' ? 'bell' : 'splash'); await wait(how === 'home' ? 500 : 1300);
+  cut(() => { const [room, x] = spotOn('boat'); Object.assign(me, { x, to: null, then: null, step: null, busy: false }); if (narrow()) me.view = x; set({ place: 'room', room, who: null, zoom: 0 }); when(); tell([BOAT[how === 'home' && !got.length ? 'empty' : how], ...got.map((f) => (!f.id ? FINDS[f.at] : f.at === 'cinema' ? RESCUE[f.id] : TRACE[f.id][g.people[f.id].trace]))].map((x) => [x]), () => roam(room, x)); });
+};
 // The sorting desk. `line` is something to say before the usual words.
 const sort = (i, line) => { Object.assign(post, { i, back: false, turn: 0, slide: 1, lamp: false, hold: 0 }); set({ place: 'post', who: null, zoom: 0 }); desk(line); };
 const cityOf = (to) => (to === 'seven' ? '' : CAST[to].from.split(',')[0]);
@@ -423,7 +480,7 @@ const desk = (line) => {
   const lamp = () => { post.lamp = !post.lamp; Object.assign(post, { back: false, hold: 0, at: [250 * LAMP()[2], 150 * LAMP()[2]], to: [230 * LAMP()[2], 130 * LAMP()[2]] }); play(post.lamp ? 'tick' : 'paper'); desk(); };
   offer([n > 1 && ['Next letter', () => { play('paper'); sort((post.i + 1) % n); }], ['Turn it over', () => { play('paper'); post.lamp = false; post.back = !post.back; desk(); }, n > 1 ? {} : { look: 'wide' }],
     !old && [post.lamp ? 'Take the lamp away' : 'Hold it to the lamp', lamp], [old ? 'Read it' : m.opened ? 'Read it again' : 'Open it', () => (old || m.opened ? unfold() : unseal()), { look: old ? 'wide' : m.opened ? '' : 'grave' }],
-    old ? [g.guard ? 'The lift has gone up once today' : `Send it up to seven: ${R.UP} hours`, () => up(), { off: !R.canSendUp(g, post.i), look: 'wide' }] : [R.housed(g).length ? 'Give it to someone: 1 hour' : 'Nobody here to give it to', give, { off: !R.canGive(g, post.i) || !R.housed(g).length, look: 'wide' }], leaveIt]);
+    old ? [`Send it up to seven: ${R.UP} hours`, () => up(), { off: !R.canSendUp(g, post.i), look: 'wide' }] : [R.housed(g).length ? 'Give it to someone: 1 hour' : 'Nobody here to give it to', give, { off: !R.canGive(g, post.i) || !R.housed(g).length, look: 'wide' }], leaveIt]);
 };
 const unseal = () => { say('', 'Once it is open, whoever it belongs to will know.'); offer([['Open it', () => { g.mail[post.i].opened = true; save(); unfold(); }, { look: 'grave' }], ['Leave it shut', () => desk()]]); };
 const unfold = () => {
@@ -470,11 +527,11 @@ const place = () => {
   for (const b of $('tags').children) { const id = b.dataset.spot, [x, high] = MAP[stage.room].spots[id], y = b === near ? Math.min(high, 300) : high, at = f.x + (W / 2 - cam[0] * 8 + (x - W / 2) * 1.03) * f.s, half = b.offsetWidth / 2 + 8; // the ways out stay in sight
     b.style.left = `${id === 'left' || id === 'right' ? Math.max(half, Math.min(innerWidth - half, at)) : at}px`; b.style.top = `${f.y + (H / 2 - cam[1] * 4 + (y - H / 2) * 1.03) * f.s}px`; b.classList.toggle('near', b === near); }
 };
-const PLACES = [['newspaper', 'reception', 'Read the newspaper'], ['wireless', 'reception', 'Listen to the wireless'], ['phone', 'reception', 'Answer the telephone'], ['lost', 'reception', 'Search the lost property'], ['post', 'reception', 'Sort the letters'], ['tv', 'lounge', 'Watch the television'], ['scope', 'terrace', 'Look through the telescope'], ['cook', 'kitchen', 'Cook, so that guests will talk'], ['bags', 'reception', 'Carry sandbags to the gate'], ['generator', 'terrace', 'Get the generator ready']];
+const PLACES = [...TASKS.map((id) => [id, null, TASK[id].name]), ['boat', 'lounge', 'Take the boat out'], ['newspaper', 'reception', 'Read the newspaper'], ['wireless', 'reception', 'Listen to the wireless'], ['phone', 'reception', 'Answer the telephone'], ['lost', 'reception', 'Search the lost property'], ['post', 'reception', 'Sort the letters'], ['tv', 'lounge', 'Watch the television'], ['scope', 'terrace', 'Look through the telescope'], ['cook', 'kitchen', 'Cook, so that guests will talk'], ['bags', 'reception', 'Carry sandbags to the gate'], ['generator', 'terrace', 'Get the generator ready']];
 const plans = () => { // everything there is to do today, and a short cut to each
-  const list = make('div', 'list', ...PLACES.map(([id, room, text]) => {
-    const done = JOBS[id] ? g.done[id] : g.used.includes(id), cost = JOBS[id] ? `${R.JOBS[id]} ${R.JOBS[id] === 1 ? 'hour' : 'hours'}` : 'free', b = button('', () => { $('book').close(); cut(() => roam(room, MAP[room].spots[id][0])); });
-    b.className = 'todo'; b.append(make('span', '', text), make('span', '', done ? 'Done' : `${room[0].toUpperCase()}${room.slice(1)}, ${cost}`)); b.disabled = JOBS[id] ? !R.canDo(g, id) : id === 'post' && !g.mail.length; return b;
+  const list = make('div', 'list', ...PLACES.filter(([id]) => !TASKS.includes(id) || R.today(g).includes(id)).map(([id, at, text]) => {
+    const room = at ?? spotOn(id)[0], task = TASKS.includes(id), done = JOBS[id] || task || id === 'boat' ? g.done[id] : g.used.includes(id), cost = task ? '1 hour' : id === 'boat' ? `${R.ROW} hours` : JOBS[id] ? `${R.JOBS[id]} ${R.JOBS[id] === 1 ? 'hour' : 'hours'}` : 'free', b = button('', () => { $('book').close(); cut(() => roam(room, MAP[room].spots[id][0])); });
+    b.className = 'todo'; b.append(make('span', '', text), make('span', '', done ? 'Done' : `${room[0].toUpperCase()}${room.slice(1).replace(/(\d)/, ' $1')}, ${cost}`)); b.disabled = task ? !R.canPlay(g, id) : id === 'boat' ? !R.canRow(g) : JOBS[id] ? !R.canDo(g, id) : id === 'post' && !g.mail.length; return b;
   }));
   book('Things to do today', make('p', '', `You have ${g.hours} ${g.hours === 1 ? 'hour' : 'hours'} left. Checking a guest in their room takes one hour. Pick something to go there.`), list);
 };
@@ -498,7 +555,7 @@ const sendDown = async (id) => {
   offer([['Go back up', () => cut(() => roam('lounge', LIFT)), { look: 'wide' }]]);
 };
 
-const fate = (id) => { const p = g.people[id], up = { in: ['alive when the lift stopped', 'still in the hotel'], killed: ['taken in the night', ''], refused: ['turned away', 'turned away'], safe: ['alive on the cinema roof, with your life ring', ''], sent: ['sent back down by you', 'sent back down by you'], coming: ['never reached the gate', 'never reached the gate'] }[p.status][+p.fake]; return `${CAST[id].name}: ${p.fake ? 'not a person' : 'a person'}, ${up}.`; };
+const fate = (id) => { const p = g.people[id], up = { in: ['alive when the lift stopped', 'still in the hotel'], killed: ['taken in the night', ''], refused: ['turned away', 'turned away'], safe: [p.found ? 'alive on the cinema roof, because you rowed out' : 'alive on the cinema roof, with your life ring', ''], sent: ['sent back down by you', 'sent back down by you'], coming: ['never reached the gate', 'never reached the gate'] }[p.status][+p.fake]; return `${CAST[id].name}: ${p.fake ? 'not a person' : 'a person'}, ${up}.`; };
 const GAVE = { eyes: 'eyes that opened in the light', teeth: 'a second row of teeth', hands: 'too many fingers', breath: 'no breath', drip: 'water running up instead of down', story: 'an answer the register proves wrong' };
 const tells = (id) => { const p = g.people[id], list = p.signs.map((x) => GAVE[x]).join(', '); return !list ? [] : [p.fake ? `The signs: ${list}.` : `Only a scare: ${list}.`]; };
 const tally = (title, text) => {
@@ -531,7 +588,7 @@ const register = (id) => {
   const c = CAST[id], p = g.people[id], seen = Object.keys(p.seen), list = (items) => make('ul', '', ...items.map((x) => make('li', '', x)));
   const person = make('div', 'person', portrait(id), make('div', '', make('h3', '', c.name), make('p', 'where', `From ${c.from}. ${c.room ? `Room ${c.room}` : 'Known at the gate'}. ${whereabouts(id)}.`)));
   const names = make('div', 'names', ...byName.map((n) => { const b = button(CAST[n].short, () => register(n)); if (n === id) b.setAttribute('aria-current', 'true'); return b; }));
-  book('Register', names, person, make('h4', '', 'What is known'), list(c.book), make('h4', '', 'What you have seen'), list(seen.length || p.letters ? [...seen.map((x) => make('span', p.seen[x], seenText(id, x))), ...(p.letters ?? []).map((l) => `Given the letter from ${cityOf(l.to)}. ${REPLY[l.how](id)}`)] : ['Nothing yet']));
+  book('Register', names, person, make('h4', '', 'What is known'), list(c.book), make('h4', '', 'What you have seen'), list(seen.length || p.letters || p.trace || p.dish ? [...seen.map((x) => make('span', p.seen[x], seenText(id, x))), ...(p.letters ?? []).map((l) => `Given the letter from ${cityOf(l.to)}. ${REPLY[l.how](id)}`), ...(p.dish ? [`Cooked for them: ${DISHES[id].name}. ${{ joy: DISHES[id].joy, flat: FLAT, kind: KIND }[p.dish]}`] : []), ...(p.trace ? [TRACE[id][p.trace]] : [])] : ['Nothing yet']));
 };
 $('open').onclick = () => { play('paper'); register(stage.who ?? R.visitor(g) ?? R.housed(g)[0] ?? byName[0]); };
 const papers = () => {
@@ -551,7 +608,7 @@ const begin = () => {
   front(false); $('open').hidden = true; g = R.newGame(Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9, Object.keys(CAST)); level = 0;
   // The story varies between games: which broadcast is on the air, and which papers turn up. Unseen ones come first.
   const seen = found(), mix = PAPERS.map((p, i) => [seen.includes(p.id) * 10 + ((g.seed * (i + 3)) % 97) / 97, p.id]).sort((x, y) => x[0] - y[0]); g.air = g.seed % 2; g.papers = mix.slice(0, 2).map((x) => x[1]);
-  g.old = SEVENTH.map((p, i) => [seen.includes(p.id) * 10 + ((g.seed * (i + 5)) % 89) / 89, p.id]).sort((x, y) => x[0] - y[0]).slice(0, 2).map((x) => x[1]);
+  g.old = SEVENTH.map((p, i) => [seen.includes(p.id) * 10 + ((g.seed * (i + 5)) % 89) / 89, p.id]).sort((x, y) => x[0] - y[0]).slice(0, 4).map((x) => x[1]);
   const shots = [shot('outside', [800, 420, 1.05], [900, 440, 1.3], 11), shot('map', [800, 300, 1.25], [800, 560, 1.7], 12), shot('outside', [1100, 250, 2.1], [1100, 640, 2.3], 12), shot('house', [800, 330, 1.4], [800, 200, 2], 11), { place: 'lobby', shot: null }];
   $('title').hidden = true; tell(INTRO.map((x, n) => [x, undefined, () => { const o = shots[n]; if (o.shot) o.shot.since = before; set(o); }]), () => { set({ place: 'lobby', shot: null }); save(); $('open').hidden = false; arrive(); });
 };
@@ -573,6 +630,15 @@ addEventListener('keydown', (e) => {
   if (stage.place === 'post' && post.lamp) { const d = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -45], ArrowDown: [0, 45] }[e.key], [x, y] = LAMP(); if (d) { e.preventDefault(); shine(x + post.to[0] + d[0], y + post.to[1] + d[1]); } }
   if (stage.place === 'scope') { const [x, y] = scope.to, d = { ArrowLeft: [-90, 0], ArrowRight: [90, 0], ArrowUp: [0, -70], ArrowDown: [0, 70] }[e.key]; if (d) { e.preventDefault(); scope.point(x + d[0], y + d[1]); } }
 });
+const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'], PUSH = { ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1] };
+addEventListener('keydown', (e) => {
+  if (!game.on || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (KEYS.includes(k)) { e.preventDefault(); touch.keys.add(k); if (!e.repeat) touch.push = PUSH[k]; } else if ((k === ' ' || k === 'Enter') && e.target.tagName !== 'BUTTON' && !e.repeat) { e.preventDefault(); if (stage.place === 'trip') flicker(); else touch.act = true; }
+});
+addEventListener('keyup', (e) => touch.keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key)); addEventListener('blur', () => { touch.keys.clear(); touch.down = false; });
+const grip = (e) => { const f = stage.place === 'game' ? tabletop() : fitted(); Object.assign(touch, { x: (e.clientX - f.x) / f.s, y: (e.clientY - f.y) / f.s, used: true }); };
+view.addEventListener('pointerdown', (e) => { if (!game.on) return; grip(e); touch.down = touch.tap = true; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointermove', (e) => { if (game.on) grip(e); }); for (const x of ['pointerup', 'pointercancel']) view.addEventListener(x, () => { touch.down = false; });
 addEventListener('keyup', (e) => { if (WAY[e.key] === me.key) me.key = 0; }); addEventListener('blur', () => { me.key = 0; });
 view.addEventListener('pointerdown', (e) => {
   const f = fitted(), x = (e.clientX - f.x) / f.s, y = (e.clientY - f.y) / f.s;
@@ -582,5 +648,5 @@ view.addEventListener('pointerdown', (e) => {
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && g && !document.querySelector('dialog[open]')) { e.preventDefault(); $('menu').click(); } });
 const resize = () => { const d = Math.min(devicePixelRatio, 2, 2560 / innerWidth); view.width = innerWidth * d; view.height = innerHeight * d; place(); };
 addEventListener('resize', resize); addEventListener('pointermove', (e) => { if ((stage.place === 'scope' || stage.place === 'post') && e.target === view) { const f = fitted(); (stage.place === 'scope' ? scope.point : shine)((e.clientX - f.x) / f.s, (e.clientY - f.y) / f.s); } mouse = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; });
-if (location.hostname === '127.0.0.1') window.lift = { stage, set, me, get g() { return g; } };
+if (location.hostname === '127.0.0.1') window.lift = { stage, set, me, game, tabletop, fitted, get g() { return g; } };
 resize(); title(); loadVoices(); requestAnimationFrame(frame);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from './rules.js';
+import { TASKS } from './tasks.js';
 import { CAST } from './cast.js';
 
 const ids = Object.keys(CAST), seeds = Array.from({ length: 1500 }, (_, i) => i * 7919 + 3);
@@ -105,7 +106,37 @@ test('a letter sent up to the seventh floor keeps one person safe that night', (
   let kept = 0;
   for (const s of seeds.slice(0, 400)) {
     const [a, b] = [false, true].map((send) => { const g = firstDay(s); if (g.phase !== 'day') return null; if (send) { assert.ok(R.sendUp(g, 2)); assert.equal(R.sendUp(g, 1), false); assert.equal(g.up.length, 1); } R.startNight(g); while (g.phase === 'night') R.refuse(g, R.visitor(g)); return g; }); if (!a) continue;
-    if (a.kills.length) { kept++; assert.equal(b.kills.length, a.kills.length - 1); assert.ok(b.report.some((r) => r.kind === 'kept')); } else assert.ok(!b.report.some((r) => r.kind === 'kept')); assert.equal(b.guard, false);
+    if (a.kills.length) { kept++; assert.equal(b.kills.length, a.kills.length - 1); assert.ok(b.report.some((r) => r.kind === 'kept')); } else assert.ok(!b.report.some((r) => r.kind === 'kept')); assert.equal(b.guard, 0);
   }
   assert.ok(kept > 50);
+});
+
+test('three things to play each day, all six in two days, and each costs its hour once', () => {
+  for (const s of seeds.slice(0, 200)) { const g = firstDay(s); assert.deepEqual([...g.plan[0], ...g.plan[1]].sort(), [...TASKS].sort()); if (g.phase !== 'day') continue; const [a] = R.today(g), had = g.hours; assert.ok(R.begin(g, a)); assert.equal(g.hours, had - 1); assert.equal(R.begin(g, a), false); assert.equal(R.begin(g, g.plan[1][0]), false); g.hours = 0; assert.ok(!R.today(g).some((id) => R.canPlay(g, id))); }
+});
+test('what you win is worth having, and losing gives nothing', () => {
+  const won = { win: true, got: 3 }, lost = { win: false, got: 0 };
+  for (const s of seeds.slice(0, 300)) {
+    const g = firstDay(s); if (g.phase !== 'day') continue; const id = R.housed(g)[0], p = g.people[id], copy = () => structuredClone(g);
+    let h = copy(); assert.equal(R.finish(h, 'carrom', won, id), 'hands'); assert.equal(h.people[id].seen.hands, p.signs.includes('hands') ? 'bad' : 'ok'); h = copy(); R.finish(h, 'carrom', lost, id); assert.deepEqual(h, g);
+    h = copy(); assert.equal(R.finish(h, 'dish', won, id), p.fake ? 'flat' : 'joy'); assert.equal(R.finish(h, 'dish', lost, id), 'kind');
+    h = copy(); const n = R.finish(h, 'dial', won); assert.equal(n, g.nights[1].filter((i) => g.people[i].fake).length); assert.ok(n === 1 || n === 2); h = copy(); assert.equal(R.finish(h, 'dial', lost), null); assert.equal(h.told, undefined);
+    h = copy(); R.finish(h, 'cat', won); assert.equal(h.rings, g.rings + 1); h = copy(); R.finish(h, 'fish', won); assert.equal(h.food, g.food + 3); for (const x of ['cat', 'wires']) { h = copy(); assert.equal(R.finish(h, x, lost), null); assert.deepEqual(h, g); }
+  }
+});
+test('a locked floor keeps out what comes from the others, for one night', () => {
+  let saved = 0; const night = (g) => { R.startNight(g); while (g.phase === 'night') R.refuse(g, R.visitor(g)); return g; };
+  for (const s of seeds.slice(0, 600)) { const g = firstDay(s); if (g.phase !== 'day') continue; for (const f of [2, 3, 4]) { const h = structuredClone(g); assert.ok(R.lock(h, f)); night(h); assert.ok(h.kills.every((k) => k.floor !== f || k.from === f)); assert.equal(h.locked, null); if (h.kills.length < night(structuredClone(g)).kills.length) saved++; } assert.equal(R.lock(structuredClone(g), 9), false); }
+  assert.ok(saved > 20);
+});
+test('everything the boat can bring home does something', () => {
+  const seen = new Set(), all = ['grocer', 'chemist', 'post', 'cinema', 'train'];
+  for (const s of seeds.slice(0, 400)) {
+    const g = s % 2 ? firstDay(s) : R.newGame(s, ids); while (g.phase === 'night') R.refuse(g, R.visitor(g)); if (g.phase !== 'day') continue; const was = structuredClone(g); assert.ok(R.row(g)); assert.equal(g.hours, was.hours - R.ROW); assert.equal(R.row(g), false); const found = R.land(g, 'home', all); assert.deepEqual(found.map((f) => f.at), all);
+    assert.equal(g.food, was.food + 4); assert.equal(g.mail.length, was.mail.length + 1); assert.equal(g.mail.at(-1).to, 'seven'); const { id } = found[4]; assert.ok(g.nights[1].includes(id)); assert.equal(g.people[id].trace, g.people[id].fake ? 'fake' : 'real');
+    const out = found[3].id; if (out) { assert.equal(was.people[out].status, 'refused'); assert.equal(g.people[out].fake, false); assert.equal(g.people[out].status, 'safe'); seen.add('saved'); } else { assert.equal(g.rings, was.rings + 1); seen.add('ring'); }
+    R.startNight(g); assert.ok(g.queue.every((i) => g.people[i].patience === R.PATIENCE + 1)); assert.equal(g.extra, 1); while (g.phase === 'night') R.refuse(g, R.visitor(g)); assert.equal(g.extra, 0);
+    const h = structuredClone(was); R.row(h); assert.deepEqual(R.land(h, 'sunk', all), []); assert.equal(h.food, was.food); assert.equal(h.hours, was.hours - R.ROW); R.land(h, 'tide', ['grocer']); assert.equal(h.hours, 0); assert.equal(h.food, was.food + 4);
+  }
+  assert.deepEqual([...seen].sort(), ['ring', 'saved']);
 });

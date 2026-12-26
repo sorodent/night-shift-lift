@@ -12,6 +12,7 @@ export const PLACES = {
   lobby: { rain: 0.6, sea: 0.25, wind: 0.15, drip: 0.8, thunder: 0.5, creak: 0.5, birds: 0, music: 0.35 },
   house: { rain: 0.35, sea: 0.4, wind: 0.5, drip: 0.1, thunder: 0.15, creak: 0.2, birds: 0.8, music: 0.7 },
   floor: { rain: 0.18, sea: 0.05, wind: 0.2, drip: 0.6, thunder: 0.25, creak: 0.9, birds: 0, music: 0.2 },
+  road: { rain: 0.85, sea: 0.9, wind: 0.6, drip: 0, thunder: 0.9, creak: 0.7, birds: 0, music: 0.22 },
   seven: { rain: 0, sea: 0.12, wind: 0.05, drip: 1, thunder: 0, creak: 0.35, birds: 0, music: 0.5 },
 };
 // Notes of Megh Malhar, the raga for the rains, in semitones above Sa.
@@ -71,6 +72,9 @@ const SOUNDS = {
   bell: () => { for (const [f, level] of [[1245, 0.16], [2510, 0.06], [3740, 0.03]]) tone(f, { long: 1.5, level }); },
   tick: () => tone(620, { type: 'triangle', long: 0.04, level: 0.08 }),
   paper: () => { for (const at of [0, 0.09, 0.2]) { const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime + at; s.buffer = noiseIn(a, 0.12); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); s.connect(filter(a, 'highpass', 2600)).connect(g).connect(out); s.start(t); } },
+  clack: () => { tone(980, { to: 420, long: 0.05, level: 0.16, type: 'triangle' }); tone(210, { to: 140, long: 0.05, level: 0.14 }); },
+  thud: () => { tone(120, { to: 52, long: 0.28, level: 0.6 }); tone(330, { to: 130, long: 0.12, level: 0.16, type: 'triangle' }); },
+  purr: () => tone(1320, { to: 1760, long: 0.16, level: 0.05 }),
   fine: () => tone(440, { long: 0.45, level: 0.09, type: 'triangle' }),
   wrong: () => { for (const [f, to] of [[311, 294], [330, 349], [466, 440]]) tone(f, { long: 2.2, level: 0.07, to, soft: 0.25, type: 'sawtooth' }); tone(1180, { long: 2, level: 0.04, to: 1105, soft: 0.5 }); },
   crack: () => { for (const [f, to, at] of [[1480, 700, 0], [1560, 520, 0.05], [2210, 1900, 0.02]]) tone(f, { at, long: 0.9, level: 0.07, to, type: 'sawtooth', soft: 0.02 }); tone(70, { long: 1.2, level: 0.5, to: 40 }); },
@@ -82,6 +86,13 @@ const wake = () => { start(); if (a.state === 'suspended') a.resume(); };
 export const play = (name) => { wake(); SOUNDS[name](); };
 export const ambience = (name) => { if (name === where) return; where = name; scape?.go(name); };
 export const setVolume = (k, v) => { volume[k] = v; if (a) ({ voice: talk, sound: out, music: tunes })[k].gain.setTargetAtTime(v * GAIN[k], a.currentTime, 0.05); };
+
+// Radio static, from 0 (none) to 1.
+let fuzz;
+export const hiss = (level) => {
+  if (!a) return; if (!fuzz) { if (!level) return; const s = a.createBufferSource(); fuzz = a.createGain(); fuzz.gain.value = 0; s.buffer = noiseIn(a, 3); s.loop = true; s.connect(filter(a, 'bandpass', 2300, 0.6)).connect(fuzz).connect(out); s.start(); }
+  fuzz.gain.setTargetAtTime(level * 0.16, a.currentTime, 0.05);
+};
 
 // A heartbeat, from 0 (none) to 1 (fast and loud).
 let beat = 0, beating = false;

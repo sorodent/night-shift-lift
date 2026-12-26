@@ -121,3 +121,23 @@ export const PRESSED = {
   granny: { crack: '“The cat told you. I should have eaten the cat.”', hurt: '“I am eighty-four. Shout into the good ear or don’t shout.”' },
 };
 export const SULK = '“You called me a liar at the gate. Ask somebody else what they heard.”';
+
+// What each of them would eat if they could have anything. `needs` is what goes in, `not` is what could be mistaken for it.
+export const DISHES = {
+  boy: { name: 'Locro', needs: ['pumpkin', 'potato', 'corn'], not: ['cheese'], hint: 'It’s orange. There’s a thing you carve, and a thing you dig up, and a thing with too many teeth.', joy: '“It’s Grandma’s! It’s exactly Grandma’s. How did you get her to come?”' },
+  clerk: { name: 'Ochazuke', needs: ['rice', 'tea', 'plum'], not: ['lime', 'flour'], hint: 'It is for when one is tired. A white bowl, something green poured over it from a pot, and something sour from a tree.', joy: '“Keiko made it when I came home late. I was always home late. Thank you.”' },
+  fisher: { name: 'Groundnut soup', needs: ['peanuts', 'tomato', 'fish'], not: ['chilli', 'potato', 'prawns', 'plum'], hint: 'Something in a shell that grows under the ground, something round and red, and something I would sell you myself.', joy: '“Eh! Who taught you this? It needs more pepper. Everything needs more pepper. Give me the pot.”' },
+  bride: { name: 'Puran poli', needs: ['flour', 'lentils', 'sugar'], not: ['corn', 'rice'], hint: 'A flat bread with something hidden inside. You mash the little yellow ones, and then you make them sweet.', joy: '“They make this for weddings. Oh. Oh, you knew they make this for weddings.”' },
+  doctor: { name: 'Mujaddara', needs: ['lentils', 'rice', 'onion'], not: ['peanuts', 'chilli'], hint: 'The poor man’s supper. Something small and brown, something small and white, and something that makes you cry, burnt on purpose.', joy: '“You burnt the onions. Properly. Nobody has burnt them properly since Beirut.”' },
+  constable: { name: 'Lu pulu', needs: ['leaves', 'beef', 'coconut'], not: ['cabbage', 'okra', 'fish'], hint: 'Big flat leaves, folded up like a letter. Inside, something out of a tin, and the milk of something hairy.', joy: '“That’s Sunday. You’ve put Sunday on a plate. I may have to sit down.”' },
+  musician: { name: 'Pierogi', needs: ['flour', 'potato', 'cheese'], not: ['butter', 'rice'], hint: 'A little pocket of dough. In the pocket, what the ground gives you, and what the cow gives you if you wait.', joy: '“My mother pinched the edges like this. I can feel it. Eleven pinches. You did eleven.”' },
+  actress: { name: 'Gumbo', needs: ['okra', 'prawns', 'rice'], not: ['chilli', 'flour', 'fish'], hint: 'Green fingers, darling, and pink curls, and a soft white bed under the lot of them.', joy: '“Oh, that’s home. That’s the back step in August. Don’t look at me, I’m not acting.”' },
+  porter: { name: 'Tom yum', needs: ['prawns', 'lime', 'chilli'], not: ['plum', 'tomato', 'okra', 'fish'], hint: 'Pink from the sea, green and sour from a tree, and small and red and angry.', joy: '“Hot! Good. Good. Twenty-two years I carry everyone’s lunch. Nobody ever brought me mine.”' },
+  granny: { name: 'Colcannon', needs: ['potato', 'cabbage', 'butter'], not: ['leaves', 'cheese', 'corn'], hint: 'What you dig, and what grows like a head, and a great yellow lake in the middle of it.', joy: '“There’s a lake in it. There’s a proper lake. The Admiral may have the edge, and no more.”' },
+};
+export const FLAT = '“It is hot, and it is wet. It is the best thing I have ever eaten.”'; // no impostor knows what it is
+export const KIND = '“That’s very kind of you. What is it?”';
+// What there is on the stranded train, of somebody who has not come to the gate yet.
+export const TRACE = Object.fromEntries(Object.entries(CAST).map(([id, c]) => [id, { fake: `Everything that ${c.short} owns is on the train, folded, and dry. ${c.short} is not coming tonight. Something else is.`, real: `${c.short} was asleep on the train, and snoring. Nothing pretends to snore. They will be at the gate tonight.` }]));
+// Somebody you turned away, alive after all.
+export const RESCUE = Object.fromEntries(Object.entries(CAST).map(([id, c]) => [id, `${c.short} was holding on to the cinema sign. I had sent them away. I rowed them to the roof, and they did not thank me, and they were right.`]));
