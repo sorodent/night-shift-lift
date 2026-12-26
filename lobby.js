@@ -123,3 +123,53 @@ export const foreground = () => {
   return el;
 };
 export { glow };
+
+// The building by day, cut open. Each floor has a room either side of the lift.
+export const SPOTS = [[470, 1], [1130, -1]], base = (floor) => 958 - floor * 170;
+export const house = () => {
+  const [el, c] = canvas(W, H, DETAIL), r = rng(41), g = new Pen(c, 27);
+  const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#6d7f94'); sky.addColorStop(0.6, '#b9b3a4'); sky.addColorStop(1, '#d9b48c'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26; i++) wash(c, r, blob(r() * W, r() * 420, 120 + r() * 170, 34 + r() * 50), i % 3 ? '#5b6a82' : '#d8c9b2', { alpha: 0.4 });
+  for (const [x, w, top] of [[-10, 90, 420], [70, 80, 560], [150, 90, 480], [1400, 80, 500], [1470, 70, 380], [1530, 90, 590]]) wash(c, r, box(x, top, w, 500), '#6a8590', { alpha: 0.65, rough: 0.05 });
+  g.shape([[196, 940], [204, -30], [1396, -30], [1404, 940]], '#8a5f55', { sharp: true, w: 6, shade: [22, 0], hatch: 10 });
+  const papers = ['#4f7a74', '#8a6a3c', '#6a4a68', '#9a5442', '#40566e'];
+  for (let f = 0; f <= 5; f++) for (const [x, side] of SPOTS) {
+    const y = base(f) - 6, l = x - 236, w = 472, top = y - 150;
+    g.shape([[l, top], [l + w, top], [l + w, y], [l, y]], papers[f % 5], { sharp: true, w: 5, shade: [12, 12], hatch: 8, inside: () => {
+      for (let i = 0; i < 5; i++) wash(c, r, blob(l + r() * w, top + r() * 150, 90, 50), i % 2 ? '#2c2740' : '#e0b070', { alpha: 0.25 });
+      for (let k = l + 12; k < l + w; k += 26) g.line([[k, top], [k + 1, y]], 1.6, { colour: 'rgba(20,14,30,.4)' });
+      c.fillStyle = '#5a3a2c'; c.fillRect(l, y - 11, w, 12); g.line([[l, y - 12], [l + w, y - 11]], 3);
+    } });
+    const wx = x - side * 165; // window, bed and a picture
+    g.shape([[wx - 34, top + 24], [wx + 34, top + 24], [wx + 34, top + 96], [wx - 34, top + 96]], '#a9c4bf', { sharp: true, w: 5, shade: [7, 7], hatch: 0 }); g.line([[wx, top + 24], [wx, top + 96]], 3.4); g.line([[wx - 34, top + 60], [wx + 34, top + 60]], 3.4);
+    const bx = x + side * 140; g.shape([[bx - 66, y - 40], [bx + 66, y - 40], [bx + 66, y - 16], [bx - 66, y - 16]], ['#b8a98a', '#93a5a4', '#b98a7a'][f % 3], { sharp: true, w: 4, hatch: 6, shade: [8, -8] });
+    g.line([[bx - side * -66, y - 74], [bx + side * 66, y - 2]], 7); g.line([[bx - side * 66, y - 50], [bx - side * 66, y - 2]], 7); g.shape([[bx + side * 58, y - 42], [bx + side * 24, y - 42], [bx + side * 26, y - 56], [bx + side * 56, y - 56]], '#e4d9bd', { w: 3.4, shade: null });
+    g.shape([[bx - 20, top + 28], [bx + 18, top + 32], [bx + 15, top + 66], [bx - 22, top + 62]], '#c9b47e', { sharp: true, w: 3.6, shade: [4, 4], hatch: 5 });
+    if (f === 5) { c.save(); g.trace([[l, top], [l + w, top], [l + w, y], [l, y]], true); c.fillStyle = 'rgba(10,10,22,.78)'; c.fill(); c.restore(); for (const k of [-90, 0, 90]) g.line([[x + k - 60, top + 40], [x + k + 60, top + 120]], 12, { colour: '#5a3f2e' }); }
+  }
+  // shaft
+  g.shape([[728, 940], [728, -30], [872, -30], [872, 940]], '#2b2029', { sharp: true, w: 6, shade: null });
+  for (let y = -10; y < 940; y += 34) { g.line([[732, y], [800, y + 34], [868, y]], 2.4, { colour: '#6d5330', sharp: true }); }
+  for (let f = 1; f <= 5; f++) { g.dot(800, base(f) - 132, 20); g.dot(800, base(f) - 132, 16, 16, '#e7c878'); c.fillStyle = INK; c.font = '25px Almendra'; c.textAlign = 'center'; c.fillText(f, 800, base(f) - 123); }
+  return el;
+};
+
+// A landing upstairs. `seventh` is the one that is not on the dial.
+export const corridor = (seventh) => {
+  const [el, c] = canvas(W, H, DETAIL), r = rng(seventh ? 57 : 53), g = new Pen(c, 33), P = seventh ? ['#1f3a44', '#16242f', '#2f5a5c', '#0f1822'] : ['#5b6b52', '#7d7a4c', '#3c4c4a', '#8a6a4a'];
+  c.fillStyle = P[0]; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 44; i++) wash(c, r, blob(r() * W, r() * 760, 90 + r() * 170, 60 + r() * 130), P[i % 4], { alpha: 0.42 });
+  for (let x = 14; x < W; x += 46) { g.line([[x, 0], [x + 2, 300], [x, 620]], 2.2, { colour: 'rgba(18,14,28,.4)' }); for (let y = 40 + (x % 92 < 46 ? 0 : 40); y < 600; y += 80) g.dot(x + 23, y, 5, 8, seventh ? 'rgba(130,200,190,.16)' : 'rgba(235,205,130,.28)'); }
+  c.fillStyle = seventh ? '#10202a' : '#4a3328'; c.fillRect(0, 610, W, 110); g.line([[0, 612], [800, 609], [W, 612]], 7); for (let x = 30; x < W; x += 118) g.shape([[x, 632], [x + 92, 632], [x + 92, 700], [x, 700]], seventh ? '#18303a' : '#5d4030', { sharp: true, w: 3.4, shade: [6, 6], hatch: 6 });
+  const wood = seventh ? '#21434a' : '#6d4a34';
+  for (const x of [190, 1160]) {
+    g.shape([[x - 24, 720], [x - 24, 196], [x + 264, 196], [x + 264, 720]], seventh ? '#152832' : '#4b3226', { sharp: true, hatch: 8 }); g.shape([[x, 720], [x, 224], [x + 240, 224], [x + 240, 720]], wood, { sharp: true, hatch: 8, shade: [16, 10] });
+    for (const [a, b, h] of [[24, 256, 160], [132, 256, 160], [24, 450, 220], [132, 450, 220]]) g.shape([[x + a, b], [x + a + 84, b], [x + a + 84, b + h], [x + a, b + h]], wood, { sharp: true, w: 3.4, shade: [8, 8], hatch: 6 });
+    g.dot(x + 214, 470, 12); g.dot(x + 214, 470, 8, 8, '#c79a4a');
+  }
+  g.shape([[0, 720], [W, 720], [W, H], [0, H]], seventh ? '#132a33' : '#7a5a45', { sharp: true, hatch: 0, shade: null }); for (let i = -9; i < 26; i++) g.line([[i * 100, 720], [i * 160 - 480, H]], 3); for (const y of [752, 806]) g.line([[0, y], [800, y + 3], [W, y]], 3);
+  if (!seventh) for (let i = 0; i < 9; i++) wash(c, r, blob(260 + r() * 1080, 790 + r() * 60, 70, 12), '#243b46', { alpha: 0.4 });
+  g.line([[800, 0], [801, 84]], 4); g.shape([[752, 116], [778, 84], [824, 84], [850, 116]], '#355349', { hatch: 0 }); g.dot(801, 122, 14, 14, seventh ? '#c9fff0' : '#fff6d2');
+  glow(c, 801, 130, 720, seventh ? 'rgba(90,220,205,.42)' : 'rgba(255,196,100,.62)'); glow(c, 801, 124, 170, seventh ? 'rgba(200,255,240,.8)' : 'rgba(255,236,180,.85)');
+  return el;
+};

@@ -1,101 +1,236 @@
 import { VISITORS, drawVisitor, drawOperator } from './people.js';
-import { W, H, WATER, DETAIL, canvas, street, lobby, cage, foreground, paper, glow } from './lobby.js';
+import { W, H, WATER, SPOTS, DETAIL, base, canvas, street, lobby, cage, foreground, paper, glow, house, corridor } from './lobby.js';
 import { rng } from './paint.js';
+import * as R from './rules.js';
+import { CAST, CHECK_TEXT, EXCUSE, HEARD, INTRO, RADIO, SEVEN, LOST, LAST } from './cast.js';
+import { play, mute } from './sound.js';
 
-const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d');
+const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), SAVE = 'lift-save-1';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 await document.fonts.load('20px Almendra');
 
-const far = street(), wall = lobby(), [cageBack, cageFront] = cage(), near = foreground(), grain = paper();
+// ---------- pictures ----------
+const far = street(), wall = lobby(), [cageBack, cageFront] = cage(), near = foreground(), grain = paper(), rooms = house(), landing = corridor(false), seventh = corridor(true);
 const PW = 440, PH = 560, SHARP = 2.6, FEET = 500;
-const [person, pc] = canvas(PW, PH, SHARP), [truth, tc] = canvas(PW, PH, 1.4), [man, mc] = canvas(260, 440, SHARP);
-const [scene, sc] = canvas(W, H, 0.6); // what the water reflects
-const VX = 700, r = rng(77);
+const [person, pc] = canvas(PW, PH, SHARP), [truth, tc] = canvas(PW, PH, 1.4), [man, mc] = canvas(260, 440, SHARP), [scene, sc] = canvas(W, H, 0.6);
+const small = Object.fromEntries(Object.keys(CAST).map((id) => [id, canvas(PW, PH, 0.8)]));
+const r = rng(77);
 const rain = Array.from({ length: 150 }, () => ({ x: 400 + r() * 640, y: r() * 760, v: 900 + r() * 700, l: 16 + r() * 34 }));
 const motes = Array.from({ length: 34 }, () => ({ x: 460 + r() * 980, y: 160 + r() * 560, p: r() * 7, s: 1 + r() * 2.6 }));
 
-let who = 0, impostor = false, close = false, zoom = 0, scale = 1, entered = 0, lastBoil = -1, mouse = [0, 0], cam = [0, 0], before = 0;
+let g = null, mouse = [0, 0], cam = [0, 0], zoom = 0, before = 0, lastBoil = -1, clear = 0, level = 0, carX = base(1);
+// What is on the stage. `going` moves the visitor: 'in' from the street, 'lift' into the cage, 'out' away, 'down' into the water.
+const stage = { place: 'lobby', who: null, zoom: 0, exam: null, going: 'in', since: 0, still: false, ghosts: [], car: 1 };
+const set = (o) => { Object.assign(stage, 'zoom' in o ? { exam: null } : {}, o); $('buttons').classList.toggle('faint', stage.still && !!stage.who && stage.going !== 'down'); lastBoil = -1; };
 
-const tint = (c, w, h) => { // street light from the left, lamp light from the right
-  c.save(); c.globalCompositeOperation = 'source-atop';
-  const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(70,150,170,.34)'); g.addColorStop(0.5, 'rgba(50,40,90,.10)'); g.addColorStop(1, 'rgba(255,160,60,.30)');
-  c.fillStyle = g; c.fillRect(0, 0, w, h); c.restore();
+const looks = (id) => ({ ...(id === stage.who && stage.exam ? { [stage.exam]: g.people[id].seen[stage.exam] } : {}), drip: g.people[id].signs.includes('drip') });
+const tint = (c, w, h, cool = 'rgba(70,150,170,.34)', warm = 'rgba(255,160,60,.30)') => {
+  c.save(); c.globalCompositeOperation = 'source-atop'; const k = c.createLinearGradient(0, 0, w, 0); k.addColorStop(0, cool); k.addColorStop(0.5, 'rgba(50,40,90,.10)'); k.addColorStop(1, warm); c.fillStyle = k; c.fillRect(0, 0, w, h); c.restore();
 };
 const pose = (c, w, h, x, y, draw) => { c.clearRect(0, 0, w, h); c.save(); c.translate(x, y); draw(); c.restore(); };
+const shade = (c, colour, k) => { c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = k; c.fillStyle = colour; c.fillRect(0, 0, PW, PH); c.restore(); };
 const redraw = (t, boil) => {
-  const v = VISITORS[who], seed = 40 + boil % 3;
-  pose(pc, PW, PH, PW / 2, FEET, () => drawVisitor(pc, v, t, impostor ? 'wrong' : 'human', seed)); tint(pc, PW, PH);
-  pose(tc, PW, PH, PW / 2, FEET, () => drawVisitor(tc, v, t, impostor ? 'true' : 'human', seed));
-  if (impostor) { tc.save(); tc.globalCompositeOperation = 'source-atop'; tc.globalAlpha = 0.45; tc.fillStyle = '#071820'; tc.fillRect(0, 0, PW, PH); tc.restore(); }
-  pose(mc, 260, 440, 130, 425, () => drawOperator(mc, t, seed));
+  const seed = 40 + boil % 3, id = stage.who;
+  if (id) {
+    pose(pc, PW, PH, PW / 2, FEET, () => drawVisitor(pc, id, t, looks(id), seed)); tint(pc, PW, PH);
+    const fake = g.people[id].fake; pose(tc, PW, PH, PW / 2, FEET, () => drawVisitor(tc, id, t, fake ? { truth: true } : {}, seed)); if (fake) shade(tc, '#071820', 0.45);
+  }
+  if (stage.place === 'lobby') pose(mc, 260, 440, 130, 425, () => drawOperator(mc, t, seed));
+  if (stage.place === 'house') for (const h of R.housed(g)) { const c = small[h][1]; pose(c, PW, PH, PW / 2, FEET, () => drawVisitor(c, h, t, looks(h), seed)); }
+  if (stage.place === 'seven') for (const h of stage.ghosts) { const c = small[h][1]; pose(c, PW, PH, PW / 2, FEET, () => drawVisitor(c, h, t, {}, seed)); shade(c, '#0b2a33', 0.62); }
 };
 
-const frame = (ms) => {
-  const t = ms / 1000, dt = Math.min(0.05, t - before); before = t;
-  const still = calm.matches, boil = still ? 0 : Math.floor(t * 7);
-  if (boil !== lastBoil) { lastBoil = boil; redraw(still ? 0 : t, boil); }
-  zoom += ((close ? 1 : 0) - zoom) * (still ? 1 : 1 - Math.exp(-dt * 5));
-  for (const i of [0, 1]) cam[i] += ((still ? 0 : mouse[i]) - cam[i]) * (1 - Math.exp(-dt * 4));
-  const arrive = still ? 1 : 1 - (1 - Math.min(1, (t - entered) / 1.4)) ** 3, px = VX + 40 * arrive, py = WATER + 26 + (still ? 0 : Math.sin(t * 9) * 3 * (1 - arrive));
+const narrow = () => innerWidth <= 820;
+const fitted = () => { // how the 1600 by 900 picture sits in the window
+  if (stage.place === 'house' && narrow()) { const s = innerWidth / 1230; return { s, x: -185 * s, y: 150 }; }
+  const s = Math.max(innerWidth / W, innerHeight / H), focus = narrow() ? 740 : 800; return { s, x: Math.min(0, Math.max(innerWidth - W * s, innerWidth / 2 - focus * s)), y: (innerHeight - H * s) / 2 };
+};
+const spotOf = (id) => { const f = g.people[id].floor; return [SPOTS[R.housed(g, f).indexOf(id)][0], base(f)]; };
+const ease = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
-  // far things move less than near ones
-  const z = 1.03 + zoom * 1.47, fx = W / 2 + (px - W / 2) * zoom, fy = H / 2 + (py - VISITORS[who].head + 40 - H / 2) * zoom;
-  const layer = (c, depth, draw) => { c.save(); if (c === ctx) { c.translate(W / 2 - cam[0] * 16 * depth, H / 2 - cam[1] * 8 * depth); c.scale(z, z); c.translate(-fx, -fy); } draw(c); c.restore(); };
-  const paintRoom = (c) => {
+const paintLobby = (t, still, layer) => {
+  const go = still ? 1 : ease((t - stage.since) / (stage.going === 'in' ? 1.4 : 1.9)), lit = { in: go, lift: 1 - go ** 3, out: 1 - go, down: 1 }[stage.going];
+  const px = { in: 700 + 40 * go, lift: 740 + 500 * go, out: 740 - 70 * go, down: 740 }[stage.going], py = WATER + 26 + (still ? 0 : Math.sin(t * 9) * 3 * (1 - go)) + (stage.going === 'down' ? 60 * go : 0), size = stage.going === 'out' ? 1 - 0.45 * go : 1;
+  clear += ((stage.still ? 1 : 0) - clear) * 0.04;
+  const room = (c) => {
     layer(c, 0.3, () => {
-      c.drawImage(far, 0, 0, W, H);
-      c.strokeStyle = 'rgba(220,240,225,.42)'; c.lineWidth = 1.6; c.beginPath();
-      for (const d of rain) { const y = still ? d.y : (d.y + t * d.v) % 760, x = 400 + ((d.x - 400 - y * 0.12) % 640 + 640) % 640; c.moveTo(x, y); c.lineTo(x - d.l * 0.12, y + d.l); } c.stroke();
+      c.drawImage(far, 0, 0, W, H); c.globalAlpha = 1 - clear * 0.9; c.strokeStyle = 'rgba(220,240,225,.42)'; c.lineWidth = 1.6; c.beginPath();
+      for (const d of rain) { const y = still ? d.y : (d.y + t * d.v) % 760, x = 400 + ((d.x - 400 - y * 0.12) % 640 + 640) % 640; c.moveTo(x, y); c.lineTo(x - d.l * 0.12, y + d.l); } c.stroke(); c.globalAlpha = 1;
     });
     layer(c, 1, () => { c.drawImage(wall, 0, 0, W, H); c.drawImage(cageBack, 0, 0, W, H); c.drawImage(man, 1312 - 117, 712 - 382, 234, 396); c.drawImage(cageFront, 0, 0, W, H); });
   };
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  paintRoom(ctx); paintRoom(sc);
-
+  room(ctx); room(sc);
+  const calmness = still ? 0 : 1 - clear * 0.93;
   layer(ctx, 1, () => {
     const deep = ctx.createLinearGradient(0, WATER, 0, H); deep.addColorStop(0, '#24505a'); deep.addColorStop(1, '#0a1822'); ctx.fillStyle = deep; ctx.fillRect(-100, WATER, W + 200, H);
-    for (let y = 0; y < 210; y += 3) {
-      const sway = still ? 0 : Math.sin(y * 0.16 - t * 2.2) * (1 + y * 0.045) + Math.sin(y * 0.05 + t) * 2;
-      ctx.globalAlpha = 0.62 - y * 0.0024;
-      ctx.drawImage(scene, 0, (WATER - 3 - y * 1.9) * 0.6, W * 0.6, 3.4, sway - 6, WATER + y, W + 12, 3.4);
-    }
+    for (let y = 0; y < 210; y += 3) { const sway = (Math.sin(y * 0.16 - t * 2.2) * (1 + y * 0.045) + Math.sin(y * 0.05 + t) * 2) * calmness; ctx.globalAlpha = 0.62 - y * 0.0024; ctx.drawImage(scene, 0, (WATER - 3 - y * 1.9) * 0.6, W * 0.6, 3.4, sway - 6, WATER + y, W + 12, 3.4); }
     ctx.globalAlpha = 1;
   });
   layer(ctx, 1.25, () => {
-    for (let y = 0; y < 150; y += 2) {
-      const sway = still ? 0 : Math.sin(y * 0.2 - t * 2.4) * (1.5 + y * 0.05), from = FEET - y * 3.4;
-      if (from < 6) break;
-      ctx.globalAlpha = (impostor ? 0.95 : 0.7) * arrive;
-      ctx.drawImage(truth, 0, from * 1.4 - 8, PW * 1.4, 8, px - PW / 2 + sway, py + y - 4, PW, 2.6);
+    if (stage.who && lit > 0.01) {
+      // Rough water only shows a dark smear. When it lies still it shows who is there.
+      const seen = clear * lit, smear = (0.5 - clear * 0.5) * lit;
+      for (let y = 0; y < 150; y += 2) {
+        const from = FEET - y * 3.4, sway = Math.sin(y * 0.2 - t * 2.4) * (1.5 + y * 0.05) * calmness; if (from < 6) break;
+        for (const [img, k, a] of [[person, SHARP, smear * Math.max(0, 1 - y / 46)], [truth, 1.4, seen * 0.95]]) if (a > 0.01) { ctx.globalAlpha = a; ctx.drawImage(img, 0, from * k - 8, PW * k, 8, px - PW / 2 + sway, py + y - 4, PW, 2.6); }
+      }
+      const cut = stage.going === 'down' ? 60 * go : 0;
+      ctx.globalAlpha = Math.min(1, lit * 1.6); ctx.drawImage(person, 0, 0, PW * SHARP, (FEET - 3 - cut) * SHARP, px - PW / 2 * size, py - cut - (FEET - cut) * size, PW * size, (FEET - 3 - cut) * size);
+      ctx.strokeStyle = 'rgba(214,240,214,.75)';
+      for (let i = 0; i < 3; i++) { const k = still ? i / 3 : (t * 0.4 + i / 3) % 1; ctx.globalAlpha = (1 - k) * 0.8 * lit * (1 - clear * 0.8); ctx.lineWidth = 2.6 * (1 - k) + 0.6; ctx.beginPath(); ctx.ellipse(px, py - 3 - cut, 48 + k * 95, 7 + k * 12, 0, 0.12 + i * 0.4, 5.6 + i * 0.4); ctx.stroke(); }
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = Math.min(1, arrive * 1.6); ctx.drawImage(person, 0, 0, PW * SHARP, (FEET - 3) * SHARP, px - PW / 2, py - FEET, PW, FEET - 3); ctx.globalAlpha = 1;
-    ctx.strokeStyle = 'rgba(214,240,214,.75)';
-    for (let i = 0; i < 3; i++) { const k = still ? i / 3 : (t * 0.4 + i / 3) % 1; ctx.globalAlpha = (1 - k) * 0.8; ctx.lineWidth = 2.6 * (1 - k) + 0.6; ctx.beginPath(); ctx.ellipse(px, py - 3, 48 + k * 95, 7 + k * 12, 0, 0.12 + i * 0.4, 5.6 + i * 0.4); ctx.stroke(); }
-    ctx.globalAlpha = 1;
     glow(ctx, 1270, 660, 210, `rgba(255,180,80,${0.34 + (still ? 0 : 0.05 * Math.sin(t * 11) * Math.sin(t * 3))})`);
     ctx.globalCompositeOperation = 'screen';
     for (const m of motes) { const x = m.x + (still ? 0 : Math.sin(t * 0.3 + m.p) * 34), y = m.y + (still ? 0 : Math.cos(t * 0.24 + m.p * 2) * 22); ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 1.3 * !still + m.p); ctx.fillStyle = x > 1000 ? '#ffd487' : '#c8f0dc'; ctx.beginPath(); ctx.arc(x, y, m.s, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   });
-  if (zoom < 0.98) { ctx.save(); ctx.globalAlpha = 1 - zoom; ctx.translate(W / 2 - cam[0] * 46, H / 2 - cam[1] * 20); ctx.scale(1 + zoom, 1 + zoom); ctx.drawImage(near, -W / 2 - 100, -H / 2 - 60); ctx.restore(); }
+};
 
+const paintHouse = (t, still, layer) => layer(ctx, 0.35, () => {
+  ctx.drawImage(rooms, 0, 0, W, H);
+  for (const f of R.FLOORS) for (const [i, [x]] of SPOTS.entries()) {
+    const id = R.housed(g, f)[i], y = base(f) - 6;
+    if (!id) { ctx.fillStyle = 'rgba(10,10,24,.66)'; ctx.fillRect(x - 234, y - 148, 468, 146); continue; }
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 234, y - 148, 468, 148); ctx.clip(); glow(ctx, x, y - 120, 260, 'rgba(255,190,90,.6)'); const k = Math.min(0.42, 142 / (VISITORS[id].tall ?? VISITORS[id].head + 90)); ctx.drawImage(small[id][0], x - PW / 2 * k, y - 4 - FEET * k, PW * k, PH * k); ctx.restore();
+  }
+  carX += (base(stage.car) - carX) * 0.06; ctx.fillStyle = '#17131a'; for (const x of [768, 829]) ctx.fillRect(x, -10, 4, carX - 90); ctx.fillRect(752, carX - 106, 96, 102); ctx.fillStyle = '#e0a94e'; ctx.fillRect(757, carX - 101, 86, 92); ctx.fillStyle = '#5a2f26'; for (let i = 0; i < 6; i++) ctx.fillRect(762 + i * 15, carX - 101, 3, 92); glow(ctx, 800, carX - 66, 130, 'rgba(255,190,90,.6)');
+  const goal = g.flood ? base(1) - 118 : base(0) - 128; level += (goal - level) * (level ? 0.02 : 1);
+  for (const [dy, a] of [[0, 0.62], [9, 0.4]]) { ctx.fillStyle = `rgba(28,74,88,${a})`; ctx.beginPath(); ctx.moveTo(-60, H + 40); for (let x = -60; x <= W + 60; x += 20) ctx.lineTo(x, level + dy + (still ? 0 : Math.sin(x * 0.02 + t * 1.6 + dy) * 4)); ctx.lineTo(W + 60, H + 40); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(225,238,235,.34)'; ctx.lineWidth = 1.7; ctx.beginPath(); for (const d of rain) { const y = still ? d.y : (d.y + t * d.v * 0.8) % 900, x = (d.x - 400) * 2.5; ctx.moveTo(x, y); ctx.lineTo(x - 4, y + d.l); } ctx.stroke();
+});
+
+const paintLanding = (t, still, layer) => {
+  const seven = stage.place === 'seven'; layer(ctx, 0.5, () => ctx.drawImage(seven ? seventh : landing, 0, 0, W, H));
+  layer(ctx, 1, () => {
+    if (seven) {
+      const n = stage.ghosts.length; stage.ghosts.forEach((id, i) => { const x = 800 + (i - (n - 1) / 2) * Math.min(170, 1100 / n), back = i % 2; ctx.globalAlpha = 0.92; ctx.drawImage(small[id][0], x - PW * 0.4, 776 + (back ? 0 : 34) - FEET * 0.8, PW * 0.8, PH * 0.8); }); ctx.globalAlpha = 1;
+      if (!n) { ctx.fillStyle = '#0a141b'; ctx.fillRect(764, 716, 76, 13); for (const x of [770, 826]) ctx.fillRect(x, 724, 8, 84); }
+    } else if (stage.who) { ctx.fillStyle = 'rgba(14,10,24,.4)'; ctx.beginPath(); ctx.ellipse(748, 802, 96, 15, 0, 0, 7); ctx.fill(); ctx.drawImage(person, 740 - PW / 2 * 1.12, 802 - FEET * 1.12, PW * 1.12, PH * 1.12); }
+    glow(ctx, 801, 130, 560, `rgba(255,190,90,${seven ? 0 : 0.12 + (still ? 0 : 0.05 * Math.sin(t * 13) * Math.sin(t * 2.3))})`);
+  });
+};
+
+const frame = (ms) => {
+  const t = ms / 1000, dt = Math.min(0.05, t - before), still = calm.matches, boil = still ? 0 : Math.floor(t * 7); before = t;
+  if (boil !== lastBoil) { lastBoil = boil; redraw(still ? 0 : t, boil); }
+  zoom += (stage.zoom - zoom) * (still ? 1 : 1 - Math.exp(-dt * 5)); for (const i of [0, 1]) cam[i] += ((still ? 0 : mouse[i]) - cam[i]) * (1 - Math.exp(-dt * 4));
+  const upstairs = stage.place === 'floor', low = stage.exam === 'hands', tall = !stage.who ? 0 : low ? VISITORS[stage.who].hands - 24 : VISITORS[stage.who].head - 40, feet = upstairs ? 802 : WATER + 26;
+  const z = 1.03 + zoom * (upstairs ? 1.2 : 1.47), aim = Math.min(1, zoom), fx = W / 2 + (740 - W / 2) * aim, fy = H / 2 + (feet - tall * (upstairs ? 1.12 : 1) - H / 2) * aim, fit = fitted(), d = view.width / innerWidth;
+  const layer = (c, depth, draw) => { c.save(); if (c === ctx) { c.translate(W / 2 - cam[0] * 16 * depth, H / 2 - cam[1] * 8 * depth); c.scale(z, z); c.translate(-fx, -fy); } draw(c); c.restore(); };
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = stage.place === 'house' ? '#1c4552' : '#0b1016'; ctx.fillRect(0, 0, view.width, view.height); if (stage.place === 'house') { ctx.fillStyle = '#6f8095'; ctx.fillRect(0, 0, view.width, view.height * 0.25); } ctx.setTransform(fit.s * d, 0, 0, fit.s * d, fit.x * d, fit.y * d);
+  if (stage.place === 'lobby') paintLobby(t, still, layer); else if (stage.place === 'house') paintHouse(t, still, layer); else paintLanding(t, still, layer);
+  if (stage.place === 'lobby' && zoom < 0.98) { ctx.save(); ctx.globalAlpha = 1 - zoom; ctx.translate(W / 2 - cam[0] * 46, H / 2 - cam[1] * 20); ctx.scale(1 + zoom, 1 + zoom); ctx.drawImage(near, -W / 2 - 100, -H / 2 - 60); ctx.restore(); }
   ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.42; ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, W, H); ctx.restore();
-  const edge = ctx.createRadialGradient(W / 2, H * 0.46, 420, W / 2, H * 0.5, 1020); edge.addColorStop(0, 'rgba(8,8,20,0)'); edge.addColorStop(1, 'rgba(8,8,20,.86)'); ctx.fillStyle = edge; ctx.fillRect(0, 0, W, H);
+  if (stage.place !== 'house') { const e = ctx.createRadialGradient(W / 2, H * 0.46, 420, W / 2, H * 0.5, 1020); e.addColorStop(0, 'rgba(8,8,20,0)'); e.addColorStop(1, 'rgba(8,8,20,.86)'); ctx.fillStyle = e; ctx.fillRect(0, 0, W, H); }
   requestAnimationFrame(frame);
 };
 
-const fit = () => {
-  const s = Math.max(innerWidth / W, innerHeight / H), d = Math.min(devicePixelRatio, 2);
-  scale = Math.min(s * d, DETAIL); view.width = W * scale; view.height = H * scale;
-  view.style.width = `${W * s}px`; view.style.height = `${H * s}px`; view.style.left = `${(innerWidth - W * s) / 2}px`; view.style.top = `${(innerHeight - H * s) / 2}px`;
+// ---------- words and choices ----------
+const say = (line, note = '') => { $('line').textContent = line; $('note').textContent = note; };
+const offer = (list) => {
+  const had = $('buttons').contains(document.activeElement);
+  $('buttons').replaceChildren(...list.filter(Boolean).map(([text, act, { off, look = '' } = {}]) => { const b = document.createElement('button'); b.textContent = text; b.className = look; b.disabled = !!off; b.onclick = () => { play('tick'); act(); }; return b; }));
+  if (had) $('buttons').querySelector('button:not(:disabled)')?.focus();
 };
-const tell = () => {
-  $('line').textContent = VISITORS[who].line; $('look').textContent = close ? 'Step back' : 'Look closer';
-  $('swap').textContent = impostor ? 'Show the human' : 'Show what came in'; lastBoil = -1;
+const wait = (ms) => new Promise((done) => { setTimeout(done, calm.matches ? Math.min(ms, 300) : ms); });
+const cut = async (change) => { offer([]); $('tags').replaceChildren(); $('dark').classList.add('on'); await wait(480); zoom = 0; change(); $('dark').classList.remove('on'); };
+const pages = (list, done, i = 0) => { const [line, note, before] = list[i]; before?.(); say(line, note); offer([['Continue', () => (i + 1 < list.length ? pages(list, done, i + 1) : done()), { look: 'wide' }]]); };
+const save = () => { try { if (g.phase === 'over') localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, JSON.stringify(g)); } catch { /* private window: play without saving */ } };
+const load = () => { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } };
+const when = () => { $('when').textContent = !g ? '' : g.phase === 'night' ? `Night ${g.night}. ${g.queue.length} at the gate` : g.phase === 'day' ? `Day ${g.night}. ${g.checks} ${g.checks === 1 ? 'check' : 'checks'} left` : ''; };
+
+const seenText = (id, sign) => CHECK_TEXT[sign][g.people[id].seen[sign]];
+const checks = (id, after, spent) => R.knownChecks(g).map((sign) => [CHECK_TEXT[sign].do, () => {
+  const found = R.check(g, id, sign); if (!found) return; save(); set({ zoom: sign === 'hands' && !narrow() ? 1.7 : 1, exam: sign }); play(found === 'bad' ? 'wrong' : 'fine'); after(found === 'bad' ? EXCUSE[sign] : '', seenText(id, sign));
+}, { off: sign in g.people[id].seen || spent }]);
+
+let hush = 0;
+const arrive = () => {
+  const id = R.visitor(g); clearTimeout(hush); play('knock'); set({ place: 'lobby', who: id, zoom: 0, going: 'in', since: before, still: false }); gate(CAST[id].hello);
 };
-$('look').onclick = () => { close = !close; tell(); };
-$('swap').onclick = () => { impostor = !impostor; tell(); };
-$('next').onclick = () => { who = (who + 1) % VISITORS.length; close = false; entered = before; tell(); };
-addEventListener('resize', fit);
-addEventListener('pointermove', (e) => { mouse = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; });
-fit(); tell(); requestAnimationFrame(frame);
+const gate = (line, note = '') => {
+  const id = R.visitor(g), p = g.people[id], c = CAST[id], spent = p.patience < 1; when();
+  say(line, note || (spent ? 'They have had enough of questions. Decide.' : ''));
+  const question = (what, answer) => () => { const a = R.ask(g, id, what); save(); set({ zoom: 0.55 }); gate(a === 'slip' ? c.slip : answer); };
+  const free = R.openFloors(g).some((f) => R.hasRoom(g, f));
+  offer([['Why have you come?', question('why', c.why), { off: spent || p.asked.includes('why') }], [c.q, question('test', c.fine), { off: spent || p.asked.includes('test') }], ...checks(id, gate, spent),
+    [stage.zoom ? 'Step back' : 'Look closer', () => { set({ zoom: stage.zoom ? 0 : 1 }); gate($('line').textContent, $('note').textContent); }, { look: 'wide' }],
+    [free ? 'Take them up' : 'No room left', () => { set({ zoom: 0 }); chooseFloor(id, (f) => leave(id, f), () => gate(line)); }, { off: !free }], ['Turn them away', () => leave(id, 0), { look: 'grave' }]]);
+  if (p.still && !p.hushed && spent) { p.hushed = true; save(); hush = setTimeout(() => { if (R.visitor(g) !== id) return; set({ still: true, zoom: 0 }); if ([...$('buttons').children].some((b) => b.textContent === 'Step back')) gate($('line').textContent, 'For a moment the rain stops. The water goes flat.'); else $('note').textContent = 'For a moment the rain stops. The water goes flat.'; hush = setTimeout(() => set({ still: false }), 4500); }, 1500); }
+};
+const chooseFloor = (id, done, back) => {
+  say($('line').textContent, `Where will ${CAST[id].short} sleep?`);
+  offer([...R.openFloors(g).toReversed().filter((f) => f !== g.people[id].floor).map((f) => { const n = R.housed(g, f); return [`Floor ${f}: ${n.length ? `${R.hasRoom(g, f) ? 'with' : 'full,'} ${n.map((i) => CAST[i].short).join(' and ')}` : 'empty'}`, () => done(f), { off: !R.hasRoom(g, f), look: 'wide' }]; }), ['Back', back, { look: 'wide' }]]);
+};
+const leave = async (id, floor) => {
+  clearTimeout(hush); if (floor) R.admit(g, id, floor); else R.refuse(g, id); save(); offer([]); set({ zoom: 0, still: false, going: floor ? 'lift' : 'out', since: before });
+  if (floor) { play('ride'); say('', `${CAST[id].short} steps in. Floor ${floor}.`); } else say(CAST[id].sent, '');
+  await wait(floor ? 2100 : 2600); if (floor) play('bell');
+  if (g.phase === 'night') await cut(arrive); else dawn();
+};
+
+const news = (e) => ({ quiet: 'Morning, of a kind. Everyone you let in is still here.', killed: `${CAST[e.id]?.short}’s room on floor ${e.floor} is empty. The bed is soaked through, and the door was locked from the inside.`, floats: CAST[e.id]?.floats,
+  prints: 'Long wet handprints run up the outside of the gate, as high as the arch.', alone: 'There was nobody in the building but you. All night the lift went up and down by itself. Do not spend another night alone.' })[e.kind];
+const dawn = () => cut(() => {
+  when(); if (g.over === 'seven') return finale(); if (g.phase === 'over') return lost();
+  set({ place: 'house', who: null, zoom: 0, car: 1 });
+  const empty = g.report[0].kind === 'quiet' && !R.housed(g).length;
+  pages([...g.report.filter((e) => !(empty && e.kind === 'quiet')).map((e) => ['', news(e), () => play(e.kind === 'killed' ? 'wrong' : 'fine')]), ['', RADIO[g.night - 1]], ...(g.flood ? [['', 'The water has taken the first floor. Anyone sleeping there must be moved before tonight.']] : [])], day);
+});
+const day = () => {
+  set({ place: 'house', who: null, zoom: 0 }); save(); when();
+  const wet = R.wet(g), n = R.housed(g).length; say('', !n ? 'Eight rooms and nobody in them.' : wet.length ? `${wet.map((i) => CAST[i].short).join(' and ')} cannot stay on the first floor.` : 'Visit anyone you want to talk to, look over, move, or send away.');
+  offer([['Open the gate for the night', () => { if (R.startNight(g)) { save(); cut(arrive); } }, { off: wet.length, look: 'wide' }]]);
+  $('tags').replaceChildren(...R.housed(g).map((id) => { const b = document.createElement('button'); b.textContent = CAST[id].short; b.dataset.id = id; b.onclick = () => { play('bell'); stage.car = g.people[id].floor; cut(() => { set({ place: 'floor', who: id, zoom: 0 }); visit(id); }); }; return b; })); place();
+};
+const place = () => { const f = fitted(); for (const b of $('tags').children) { const [x, y] = spotOf(b.dataset.id); b.style.left = `${f.x + (W / 2 + (x - W / 2) * 1.03) * f.s}px`; b.style.top = `${f.y + (H / 2 + (y - 10 - H / 2) * 1.03) * f.s - (narrow() ? 18 : 12)}px`; } };
+const chat = (id) => {
+  const w = R.testimony(g, id), p = g.people[id], parts = [CAST[id].day[(g.night - 1) % 2]];
+  if (w) parts.push(`“The night ${CAST[w.victim].short} went, I heard ${HEARD[w.heard]}”`);
+  if (id === 'aaji') parts.push(g.cat ? `“And Raja will not set foot on floor ${g.cat}.”` : '“Raja slept like a king, on every floor.”');
+  return [parts.join(' '), p.night === g.night ? `${CAST[id].short} came in last night.` : ''];
+};
+const visit = (id, line, note = '') => {
+  when(); if (line === undefined) [line, note] = chat(id); say(line, note);
+  offer([...checks(id, (l, n) => visit(id, l, n), g.checks < 1), [stage.zoom ? 'Step back' : 'Look closer', () => { set({ zoom: stage.zoom ? 0 : 1 }); visit(id, $('line').textContent, $('note').textContent); }],
+    ['Move them', () => { set({ zoom: 0 }); chooseFloor(id, (f) => { R.move(g, id, f); save(); play('ride'); cut(day); }, () => visit(id)); }], ['Send them down', () => sure(id), { look: 'grave' }], ['Leave', () => cut(day), { look: 'wide' }]]);
+};
+const sure = (id) => { say('', `Send ${CAST[id].short} down to the water? If you are wrong, the others will hide from you, and you will get fewer checks each day.`); offer([['Send them down', () => sendDown(id), { look: 'grave' }], ['No', () => visit(id)]]); };
+const sendDown = async (id) => {
+  R.evict(g, id); save(); play('ride');
+  await cut(() => { set({ place: 'lobby', who: id, zoom: 0, going: 'down', since: before, still: true }); say(CAST[id].sent); }); await wait(2600);
+  const fake = g.people[id].fake; play(fake ? 'wrong' : 'fine'); say(CAST[id].sent, fake ? `The water goes flat to receive it. It was never ${CAST[id].short}.` : `The water goes flat. It shows you ${CAST[id].short}, and nobody else. The whole building has heard the gate.`);
+  offer([['Go back up', () => cut(() => { set({ still: false }); day(); }), { look: 'wide' }]]);
+};
+
+const fate = (id) => { const p = g.people[id], up = { in: ['alive when the lift stopped', 'still in the building'], killed: ['taken in the night', ''], refused: ['turned away', 'turned away'], sent: ['sent back down by you', 'sent back down by you'], coming: ['never reached the gate', 'never reached the gate'] }[p.status][+p.fake]; return `${CAST[id].name}: ${p.fake ? 'not a person' : 'a person'}, ${up}.`; };
+const tally = (title, text) => {
+  g.phase = 'over'; save(); const n = R.housed(g).filter((i) => !g.people[i].fake).length; say(title, text ?? `${n} ${n === 1 ? 'person is' : 'people are'} alive upstairs.`);
+  offer([['Who was who', () => { $('bookname').textContent = 'Who was who'; $('pages').replaceChildren(...Object.keys(g.people).map((id) => entry(fate(id)))); $('book').showModal(); }], ['Play again', () => cut(begin)]]);
+};
+const lost = () => {
+  play('wrong'); set({ place: 'lobby', who: null, still: true, zoom: 0 });
+  pages(g.over === 'taken' ? [['', 'In the morning nobody answers when you knock. There is nobody left who could.'], ['', 'Then all the doors open together, and something polite asks you which floor.']] : [['', 'The second night alone, the lift comes down to fetch you.'], ['', 'The gate opens. It is very good at your voice.']], () => tally('The lift is out of service.', `You lasted ${g.night} ${g.night === 1 ? 'night' : 'nights'}.`));
+};
+const finale = () => {
+  set({ place: 'lobby', who: null, zoom: 0, still: false }); play('ride');
+  const ghosts = Object.keys(g.people).filter((id) => { const p = g.people[id]; return !p.fake && ['killed', 'refused', 'sent'].includes(p.status); });
+  const losses = g.kills.map((k) => ['', news({ kind: 'killed', id: k.victim, floor: k.floor })]);
+  pages([['', SEVEN[0]], ['', SEVEN[1], () => play('ride')]], () => cut(() => { play('bell'); set({ place: 'seven', ghosts }); pages([['', SEVEN[2]], ['', LOST[ghosts.length ? 1 : 0]], ['', LAST], ...losses.map(([, n]) => ['', `By morning you are back on your stool. ${n}`])], () => tally('End of the third night.')); }));
+};
+
+const entry = (text, found = []) => { const p = document.createElement('p'); p.textContent = text; for (const f of found) { const e = document.createElement('em'); e.textContent = f; p.append(e); } return p; };
+$('open').onclick = () => { $('bookname').textContent = 'Register, 1972'; $('pages').replaceChildren(...Object.keys(CAST).sort((a, b) => CAST[a].name.localeCompare(CAST[b].name)).map((id) => entry(CAST[id].book, Object.keys(g?.people[id].seen ?? {}).map((s) => seenText(id, s))))); $('book').showModal(); };
+$('shut').onclick = () => $('book').close();
+let quiet = false; $('sound').onclick = () => { quiet = !quiet; mute(quiet); $('sound').textContent = quiet ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', quiet); };
+
+const begin = () => { $('title').hidden = true; $('open').hidden = false; g = R.newGame(Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9, Object.keys(CAST)); set({ place: 'lobby', who: null, still: false, zoom: 0 }); level = 0; pages(INTRO.map((s) => ['', s]), () => { save(); arrive(); }); };
+const title = () => {
+  const old = load(); $('open').hidden = true; say('', '');
+  offer([old && ['Continue', () => { g = old; $('title').hidden = true; $('open').hidden = false; cut(g.phase === 'day' ? day : arrive); }, { look: 'wide' }], ['New night', () => cut(begin), { look: 'wide' }]]);
+};
+const resize = () => { const d = Math.min(devicePixelRatio, 2, 2560 / innerWidth); view.width = innerWidth * d; view.height = innerHeight * d; place(); };
+addEventListener('resize', resize); addEventListener('pointermove', (e) => { mouse = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; });
+if (location.hostname === '127.0.0.1') window.lift = { stage, set, get g() { return g; } };
+resize(); title(); requestAnimationFrame(frame);

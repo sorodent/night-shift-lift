@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { VISITORS, drawVisitor, drawOperator } from './people.js';
+import { CAST } from './cast.js';
 
 const record = (draw) => {
   const log = [];
@@ -8,14 +9,16 @@ const record = (draw) => {
   assert.ok(!log.some((l) => /NaN|undefined/.test(l)), 'drew with a broken number or colour');
   return log.join();
 };
+const looks = [{}, { truth: true }, { drip: true }, ...['eyes', 'teeth', 'hands', 'breath'].map((k) => ({ [k]: 'ok' })), ...['eyes', 'teeth', 'hands'].map((k) => ({ [k]: 'bad' }))];
 
-test('each visitor looks different as a human, as an impostor and in the water', () => {
-  for (const v of VISITORS) {
-    const looks = ['human', 'wrong', 'true'].map((form) => record((c) => drawVisitor(c, v, 1, form, 7)));
-    assert.equal(new Set(looks).size, 3, v.id);
-  }
+test('every sign can be seen on every visitor', () => {
+  for (const id of Object.keys(VISITORS)) assert.equal(new Set(looks.map((s) => record((c) => drawVisitor(c, id, 1, s, 7)))).size, looks.length, id);
 });
 test('the same seed draws the same picture', () => {
-  for (const v of VISITORS) assert.equal(record((c) => drawVisitor(c, v, 1, 'human', 7)), record((c) => drawVisitor(c, v, 1, 'human', 7)));
+  for (const id of Object.keys(VISITORS)) assert.equal(record((c) => drawVisitor(c, id, 1, {}, 7)), record((c) => drawVisitor(c, id, 1, {}, 7)));
   assert.equal(record((c) => drawOperator(c, 1, 7)), record((c) => drawOperator(c, 1, 7)));
+});
+test('everyone who can be drawn has a full script', () => {
+  assert.deepEqual(Object.keys(CAST).sort(), Object.keys(VISITORS).sort());
+  for (const c of Object.values(CAST)) for (const k of ['name', 'short', 'book', 'hello', 'why', 'q', 'fine', 'slip', 'sent', 'floats']) assert.ok(c[k]?.length, `${c.name} ${k}`);
 });

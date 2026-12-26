@@ -1,0 +1,111 @@
+// The rules, with no drawing and no words. A game is plain data, so it can be saved as it is.
+export const FLOORS = [1, 2, 3, 4], ROOMS = 2, NIGHTS = 3, PATIENCE = 3;
+export const CHECKS = ['eyes', 'teeth', 'hands', 'breath']; // learned in this order
+const VISITS = [3, 4, 3];
+
+const roll = (g) => { g.seed = (g.seed * 48271) % 2147483647; return g.seed / 2147483647; };
+const pick = (g, list) => list[Math.floor(roll(g) * list.length)];
+const shuffle = (g, list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(roll(g) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+export const newGame = (seed, ids) => {
+  const g = { seed: (Math.abs(Math.floor(seed)) % 2147483646) + 1, night: 1, phase: 'night', known: 2, flood: 0, checks: 0, wrong: 0, alone: 0, over: null, report: [], kills: [], cat: null, people: {}, nights: [], queue: [] };
+  roll(g);
+  const order = shuffle(g, ids); let from = 0;
+  const extra = pick(g, [1, 2]);
+  VISITS.forEach((n, i) => {
+    const here = order.slice(from, from += n), fakes = shuffle(g, here).slice(0, [1, 1, 1][i] + (i === extra ? 1 : 0)), still = pick(g, here);
+    g.nights.push(here);
+    for (const id of here) {
+      const fake = fakes.includes(id), signs = [];
+      if (fake) { // always one sign that can be found on the night they arrive
+        signs.push(pick(g, CHECKS.slice(0, 2 + i)));
+        signs.push(...shuffle(g, [...CHECKS, 'drip', 'story'].filter((s) => s !== signs[0])).slice(0, roll(g) < 0.5 ? 1 : 2));
+      } else if (roll(g) < 0.35) signs.push(pick(g, CHECKS));
+      g.people[id] = { fake, signs, still: id === still, status: 'coming', floor: 0, night: i + 1, patience: PATIENCE, asked: [], seen: {} };
+    }
+  });
+  g.queue = [...g.nights[0]];
+  return g;
+};
+
+export const visitor = (g) => (g.phase === 'night' ? g.queue[0] : undefined);
+export const housed = (g, floor) => Object.keys(g.people).filter((id) => g.people[id].status === 'in' && (floor === undefined || g.people[id].floor === floor));
+export const openFloors = (g) => FLOORS.filter((f) => f > g.flood);
+export const hasRoom = (g, floor) => openFloors(g).includes(floor) && housed(g, floor).length < ROOMS;
+export const knownChecks = (g) => CHECKS.slice(0, g.known);
+export const wet = (g) => housed(g).filter((id) => g.people[id].floor <= g.flood);
+const humans = (g) => housed(g).filter((id) => !g.people[id].fake);
+
+export const ask = (g, id, what) => {
+  const p = g.people[id];
+  if (visitor(g) !== id || p.patience < 1 || p.asked.includes(what)) return null;
+  p.patience--; p.asked.push(what);
+  return what === 'test' && p.signs.includes('story') ? 'slip' : 'fine';
+};
+
+export const check = (g, id, sign) => {
+  const p = g.people[id];
+  if (sign in p.seen || !knownChecks(g).includes(sign)) return null;
+  if (visitor(g) === id) { if (p.patience < 1) return null; p.patience--; }
+  else if (g.phase === 'day' && p.status === 'in') { if (g.checks < 1) return null; g.checks--; }
+  else return null;
+  return (p.seen[sign] = p.signs.includes(sign) ? 'bad' : 'ok');
+};
+
+const next = (g) => { g.queue.shift(); if (!g.queue.length) endNight(g); };
+export const admit = (g, id, floor) => {
+  if (visitor(g) !== id || !hasRoom(g, floor)) return false;
+  Object.assign(g.people[id], { status: 'in', floor }); next(g); return true;
+};
+export const refuse = (g, id) => { if (visitor(g) !== id) return false; g.people[id].status = 'refused'; next(g); return true; };
+
+const endNight = (g) => {
+  g.report = []; g.kills = [];
+  const company = humans(g).length;
+  for (const id of shuffle(g, housed(g).filter((i) => g.people[i].fake))) {
+    const at = g.people[id].floor, guarded = (f) => housed(g, f).some((i) => i === 'constable' && !g.people[i].fake);
+    const prey = humans(g).filter((i) => !guarded(g.people[i].floor)), far = (i) => Math.abs(g.people[i].floor - at);
+    if (!prey.length) continue;
+    const reach = Math.max(1, Math.min(...prey.map(far))), victim = pick(g, prey.filter((i) => far(i) <= reach)), p = g.people[victim];
+    p.status = 'killed'; g.kills.push({ victim, floor: p.floor, from: at }); g.report.push({ kind: 'killed', id: victim, floor: p.floor });
+  }
+  for (const id of g.nights[g.night - 1]) if (g.people[id].status === 'refused') {
+    if (!g.people[id].fake) g.report.push({ kind: 'floats', id }); else if (!g.report.some((r) => r.kind === 'prints')) g.report.push({ kind: 'prints' });
+  }
+  if (!g.kills.length) g.report.unshift({ kind: 'quiet' });
+  const fakes = housed(g).filter((i) => g.people[i].fake);
+  if (!humans(g).length && fakes.length) { g.over = 'taken'; g.phase = 'over'; return; }
+  if (!company) { g.alone++; if (g.alone > 1) { g.over = 'alone'; g.phase = 'over'; return; } g.report.push({ kind: 'alone' }); }
+  // The cat knows. If she is not who she says, neither is the cat.
+  const bad = [...new Set(fakes.map((i) => g.people[i].floor))], good = [...new Set(humans(g).map((i) => g.people[i].floor))].filter((f) => !bad.includes(f)), aaji = g.people.aaji;
+  const avoids = aaji?.fake ? good : bad;
+  g.cat = avoids.length ? pick(g, avoids) : null;
+  if (g.night === NIGHTS) { g.over = 'seven'; g.phase = 'over'; return; }
+  g.phase = 'day'; g.known = Math.min(CHECKS.length, g.known + 1);
+  if (g.night === 2) g.flood = 1;
+  g.checks = Math.max(1, 3 - g.wrong + (g.people.doctor?.status === 'in' ? 1 : 0));
+};
+
+const direction = (k) => (k.from > k.floor ? 'above' : k.from < k.floor ? 'below' : 'same');
+// What someone says they heard last night. People tell the truth if they were near enough; the others do not.
+export const testimony = (g, id) => {
+  const p = g.people[id], near = g.kills.filter((k) => id === 'ustad' || Math.abs(k.floor - p.floor) <= 1);
+  if (p.night > g.night || !near.length) return null;
+  const k = near[0], truth = direction(k);
+  if (!p.fake) return { victim: k.victim, heard: truth };
+  const lies = ['same', 'above', 'below'].filter((d) => d !== truth && !(d === 'above' && k.floor === 4) && !(d === 'below' && k.floor === 1));
+  return { victim: k.victim, heard: lies[(id.length + g.night) % lies.length] };
+};
+
+export const move = (g, id, floor) => {
+  if (g.phase !== 'day' || g.people[id].status !== 'in' || g.people[id].floor === floor || !hasRoom(g, floor)) return false;
+  g.people[id].floor = floor; return true;
+};
+export const evict = (g, id) => {
+  if (g.phase !== 'day' || g.people[id].status !== 'in') return false;
+  g.people[id].status = 'sent'; if (!g.people[id].fake) g.wrong++; return true;
+};
+export const startNight = (g) => {
+  if (g.phase !== 'day' || wet(g).length) return false;
+  g.night++; g.phase = 'night'; g.queue = [...g.nights[g.night - 1]]; return true;
+};

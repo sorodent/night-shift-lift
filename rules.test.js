@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from './rules.js';
+import { CAST } from './cast.js';
+
+const ids = Object.keys(CAST), seeds = Array.from({ length: 1500 }, (_, i) => i * 7919 + 3);
+const play = (seed, { gate, day = () => {} }) => {
+  const g = R.newGame(seed, ids);
+  for (let guard = 0; g.phase !== 'over'; guard++) {
+    assert.ok(guard < 200, 'the game never ended');
+    if (g.phase === 'night') {
+      const id = R.visitor(g), f = R.openFloors(g).filter((x) => R.hasRoom(g, x)).sort((a, b) => R.housed(g, a).length - R.housed(g, b).length)[0];
+      if (f && gate(g, id)) assert.ok(R.admit(g, id, f)); else assert.ok(R.refuse(g, id));
+    } else {
+      day(g);
+      for (const id of R.wet(g)) { const f = R.openFloors(g).find((x) => R.hasRoom(g, x)); if (f) assert.ok(R.move(g, id, f)); else R.evict(g, id); }
+      assert.ok(R.startNight(g));
+    }
+    for (const f of R.FLOORS) assert.ok(R.housed(g, f).length <= R.ROOMS);
+    assert.deepEqual(JSON.parse(JSON.stringify(g)), g);
+  }
+  return g;
+};
+const bad = (g, id) => Object.values(g.people[id].seen).filter((v) => v === 'bad').length;
+const careful = {
+  gate: (g, id) => { const slip = R.ask(g, id, 'test') === 'slip'; for (const c of R.knownChecks(g)) R.check(g, id, c); return !slip && !g.people[id].signs.includes('drip') && !bad(g, id); },
+  day: (g) => { for (const id of R.housed(g)) for (const c of R.knownChecks(g)) R.check(g, id, c); for (const id of R.housed(g)) if (bad(g, id)) R.evict(g, id); },
+};
+const guess = () => { let n = 1; return { gate: () => (n = (n * 48271) % 2147483647) % 2 === 0 }; };
+const saved = (g) => (g.over === 'seven' ? R.housed(g).filter((id) => !g.people[id].fake).length : 0);
+const average = (who) => seeds.reduce((n, s) => n + saved(play(s, who())), 0) / seeds.length;
+
+test('every impostor can be caught on the night they arrive', () => {
+  for (const s of seeds) { const g = R.newGame(s, ids); for (const p of Object.values(g.people)) { if (p.fake) assert.ok(p.signs.length > 1 && p.signs.some((x) => R.CHECKS.slice(0, 1 + p.night).includes(x))); else assert.ok(p.signs.length < 2); } assert.equal(Object.values(g.people).filter((p) => p.fake).length, 4); }
+});
+test('careful players save far more people than guessers or the kind-hearted', () => {
+  const c = average(() => careful), r = average(guess), all = average(() => ({ gate: () => true }));
+  console.log(`people saved: careful ${c.toFixed(2)}, guessing ${r.toFixed(2)}, letting everyone in ${all.toFixed(2)}`);
+  assert.ok(c > r * 1.5 && c > all * 1.3);
+});
+test('turning everyone away loses on the second night', () => {
+  const g = play(5, { gate: () => false }); assert.equal(g.over, 'alone'); assert.equal(g.night, 2);
+});
+test('every ending can happen', () => {
+  const seen = new Set(seeds.map((s) => play(s, { gate: (g, id) => g.people[id].fake || s % 3 === 0 }).over)); seen.add(play(5, { gate: () => false }).over);
+  assert.deepEqual([...seen].sort(), ['alone', 'seven', 'taken']);
+});
+test('patience runs out, and a day has only so many checks', () => {
+  const g = R.newGame(9, ids), id = R.visitor(g);
+  assert.ok(R.ask(g, id, 'why')); assert.equal(R.ask(g, id, 'why'), null); assert.ok(R.check(g, id, 'eyes')); assert.equal(R.check(g, id, 'hands'), null); assert.ok(R.check(g, id, 'teeth')); assert.equal(R.ask(g, id, 'test'), null);
+});
+test('the constable keeps his floor safe, and people tell the truth about what they heard', () => {
+  let heard = 0;
+  for (const s of seeds) play(s, { gate: () => true, day: (g) => {
+    const c = g.people.constable; for (const k of g.kills) if (c.status === 'in' && !c.fake) assert.notEqual(k.floor, c.floor);
+    for (const id of R.housed(g)) { const w = R.testimony(g, id); if (!w) continue; heard++; const k = g.kills.find((x) => x.victim === w.victim), truth = k.from > k.floor ? 'above' : k.from < k.floor ? 'below' : 'same'; assert.equal(w.heard === truth, !g.people[id].fake); }
+  } });
+  assert.ok(heard > 100);
+});
+test('nobody can be left on a drowned floor', () => {
+  const g = R.newGame(4, ids); while (g.phase === 'night') R.admit(g, R.visitor(g), 1) || R.admit(g, R.visitor(g), 2) || R.refuse(g, R.visitor(g));
+  if (g.phase === 'day') { Object.assign(g, { flood: 1 }); if (R.wet(g).length) assert.equal(R.startNight(g), false); assert.equal(R.hasRoom(g, 1), false); }
+});
