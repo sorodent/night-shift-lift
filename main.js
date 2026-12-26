@@ -300,7 +300,7 @@ const roam = (room, x) => {
 };
 const ready = (line, note = '') => {
   document.body.classList.add('roam'); me.on = true; when(); save(); say(line, note);
-  offer([['Open the gate for the night', () => { if (R.startNight(g)) { save(); cut(nightfall); } }, { off: R.wet(g).length, look: 'wide' }]]);
+  offer([['Things to do', plans], ['Open the gate', () => { if (R.startNight(g)) { save(); cut(nightfall); } }, { off: R.wet(g).length }]]);
   $('tags').replaceChildren(...Object.keys(MAP[stage.room].spots).map((id) => {
     const b = document.createElement('button'); b.textContent = label(id); b.dataset.spot = id; b.disabled = JOBS[id] ? !R.canDo(g, id) : id.startsWith('door') && !guestAt(id);
     b.classList.toggle('new', ['wireless', 'lost', 'newspaper', 'phone', 'tv', 'scope'].includes(id) && !g.used.includes(id));
@@ -355,6 +355,14 @@ const place = () => {
   for (const b of $('tags').children) { const id = b.dataset.spot, [x, high] = MAP[stage.room].spots[id], y = b === near ? Math.min(high, 300) : high, at = f.x + (W / 2 - cam[0] * 8 + (x - W / 2) * 1.03) * f.s, half = b.offsetWidth / 2 + 8; // the ways out stay in sight
     b.style.left = `${id === 'left' || id === 'right' ? Math.max(half, Math.min(innerWidth - half, at)) : at}px`; b.style.top = `${f.y + (H / 2 - cam[1] * 4 + (y - H / 2) * 1.03) * f.s}px`; b.classList.toggle('near', b === near); }
 };
+const PLACES = [['newspaper', 'reception', 'Read the newspaper'], ['wireless', 'reception', 'Listen to the wireless'], ['phone', 'reception', 'Answer the telephone'], ['lost', 'reception', 'Search the lost property'], ['tv', 'lounge', 'Watch the television'], ['scope', 'terrace', 'Look through the telescope'], ['cook', 'kitchen', 'Cook, so that guests will talk'], ['bags', 'reception', 'Carry sandbags to the gate'], ['generator', 'terrace', 'Get the generator ready']];
+const plans = () => { // everything there is to do today, and a short cut to each
+  const list = make('div', 'list', ...PLACES.map(([id, room, text]) => {
+    const done = JOBS[id] ? g.done[id] : g.used.includes(id), cost = JOBS[id] ? `${R.JOBS[id]} ${R.JOBS[id] === 1 ? 'hour' : 'hours'}` : 'free', b = button('', () => { $('book').close(); cut(() => roam(room, MAP[room].spots[id][0])); });
+    b.className = 'todo'; b.append(make('span', '', text), make('span', '', done ? 'Done' : `${room[0].toUpperCase()}${room.slice(1)}, ${cost}`)); b.disabled = JOBS[id] && !R.canDo(g, id); return b;
+  }));
+  book('Things to do today', make('p', '', `You have ${g.hours} ${g.hours === 1 ? 'hour' : 'hours'} left. Checking a guest in their room takes one hour. Pick something to go there.`), list);
+};
 const home = (id) => { const f = g.people[id].floor; return () => (f ? roam(roomOf(f), MAP[roomOf(f)].spots[R.housed(g, f).indexOf(id) === 1 ? 'doorB' : 'doorA'][0]) : roam('lounge', LIFT)); };
 const chat = (id) => {
   const w = R.testimony(g, id), p = g.people[id], parts = [CAST[id].day[(g.night - 1) % 2], w && (g.done.cook ? HEARD[w.heard] : HUNGRY), id === 'aaji' && CAT[g.cat ?? 0]].filter(Boolean);
@@ -399,7 +407,17 @@ const entry = (text, found = []) => { const p = document.createElement('p'); p.t
 const book = (name, ...inside) => { $('bookname').textContent = name; $('pages').replaceChildren(...inside); if (!$('book').open) $('book').showModal(); $('book').scrollTop = 0; };
 const button = (text, act) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { play('tick'); act(); }; return b; };
 const byName = Object.keys(CAST).sort((x, y) => CAST[x].name.localeCompare(CAST[y].name));
-$('open').onclick = () => { play('paper'); book('Register, 1972', ...byName.map((id) => entry(CAST[id].book, Object.keys(g?.people[id].seen ?? {}).map((x) => seenText(id, x))))); };
+// The register opens at whoever is in front of you. The rest are one tap away.
+const make = (tag, look, ...inside) => { const e = document.createElement(tag); e.className = look; e.append(...inside); return e; };
+const portrait = (id) => { const [el, c] = canvas(150, 160, 2), v = VISITORS[id]; c.translate(75, 62); c.scale(0.72, 0.72); c.translate(0, v.head); drawVisitor(c, id, 1, {}, 41); el.setAttribute('aria-hidden', 'true'); return el; };
+const whereabouts = (id) => { const p = g.people[id]; return p.status === 'in' ? `On floor ${p.floor}` : p.status === 'killed' ? 'Taken in the night' : p.status === 'refused' ? 'Turned away' : p.status === 'sent' ? 'Sent back down' : R.visitor(g) === id ? 'At the gate now' : 'Not seen yet'; };
+const register = (id) => {
+  const c = CAST[id], p = g.people[id], seen = Object.keys(p.seen), list = (items) => make('ul', '', ...items.map((x) => make('li', '', x)));
+  const person = make('div', 'person', portrait(id), make('div', '', make('h3', '', c.name), make('p', 'where', `${c.room ? `Room ${c.room}` : 'Known at the gate'}. ${whereabouts(id)}.`)));
+  const names = make('div', 'names', ...byName.map((n) => { const b = button(CAST[n].short, () => register(n)); if (n === id) b.setAttribute('aria-current', 'true'); return b; }));
+  book('Register', names, person, make('h4', '', 'What is known'), list(c.book), make('h4', '', 'What you have seen'), list(seen.length ? seen.map((x) => { const e = make('span', p.seen[x], seenText(id, x)); return e; }) : ['Nothing yet']));
+};
+$('open').onclick = () => { play('paper'); register(stage.who ?? R.visitor(g) ?? R.housed(g)[0] ?? byName[0]); };
 const papers = () => {
   const have = found(), list = document.createElement('div'); list.className = 'list';
   list.append(...ALL.map((p) => { const b = button(have.includes(p.id) ? p.title : 'Not found yet', () => { sheet(p); $('paper').showModal(); play('paper'); speak(...p.text.map((x) => [p.by, x])); $('paper').onclose = () => { $('paper').onclose = null; hush(); }; }); b.disabled = !have.includes(p.id); return b; }));
