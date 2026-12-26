@@ -2,10 +2,11 @@ import { VISITORS, drawVisitor, drawOperator } from './people.js';
 import { W, H, WATER, SPOTS, DETAIL, base, canvas, street, lobby, cage, foreground, paper, glow, house, corridor } from './lobby.js';
 import { rng } from './paint.js';
 import * as R from './rules.js';
-import { CAST, CHECK_TEXT, EXCUSE, HEARD, INTRO, RADIO, SEVEN, LOST, LAST } from './cast.js';
-import { play, mute } from './sound.js';
+import { CAST, WHY, CHECK_TEXT, EXCUSE, HEARD, CAT, ABOUT } from './cast.js';
+import { INTRO, NIGHT, RADIO, LOG, PAPERS, SEVEN, LOST, LAST, BED, NEWS, TAKEN, ALONE, HOW } from './story.js';
+import { play, speak, hush, setVolume, volume, loadVoices } from './sound.js';
 
-const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), SAVE = 'lift-save-1';
+const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), SAVE = 'lift-save-2', FOUND = 'lift-found', SET = 'lift-settings', ME = 'liftman';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 await document.fonts.load('20px Almendra');
 
@@ -134,103 +135,149 @@ const offer = (list) => {
   if (had) $('buttons').querySelector('button:not(:disabled)')?.focus();
 };
 const wait = (ms) => new Promise((done) => { setTimeout(done, calm.matches ? Math.min(ms, 300) : ms); });
-const cut = async (change) => { offer([]); $('tags').replaceChildren(); $('dark').classList.add('on'); await wait(480); zoom = 0; change(); $('dark').classList.remove('on'); };
-const pages = (list, done, i = 0) => { const [line, note, before] = list[i]; before?.(); say(line, note); offer([['Continue', () => (i + 1 < list.length ? pages(list, done, i + 1) : done()), { look: 'wide' }]]); };
+const finish = (speech) => Promise.all([wait(2600), Promise.race([speech, wait(9000)])]); // time to hear them out
+const cut = async (change) => { hush(); offer([]); $('tags').replaceChildren(); $('dark').classList.add('on'); await wait(480); zoom = 0; change(); $('dark').classList.remove('on'); };
+// Pages of story: [words, who says them, what else happens]. Spoken and shown together.
+const tell = (list, done, i = 0) => {
+  const [text, voice, before] = list[i]; before?.(); if (typeof text === 'string') say('', text); else say(text.line, text.note); speak(...(voice ?? [[ME, typeof text === 'string' ? text : text.note]]));
+  offer([['Continue', () => (i + 1 < list.length ? tell(list, done, i + 1) : done()), { look: 'wide' }], list.length - i > 2 && ['Skip', done, { look: 'wide quiet' }]]);
+};
 const save = () => { try { if (g.phase === 'over') localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, JSON.stringify(g)); } catch { /* private window: play without saving */ } };
-const load = () => { try { return JSON.parse(localStorage.getItem(SAVE)); } catch { return null; } };
+const read = (k, other) => { try { return JSON.parse(localStorage.getItem(k)) ?? other; } catch { return other; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window */ } };
+const load = () => read(SAVE, null);
 const when = () => { $('when').textContent = !g ? '' : g.phase === 'night' ? `Night ${g.night}. ${g.queue.length} at the gate` : g.phase === 'day' ? `Day ${g.night}. ${g.checks} ${g.checks === 1 ? 'check' : 'checks'} left` : ''; };
 
 const seenText = (id, sign) => CHECK_TEXT[sign][g.people[id].seen[sign]];
 const checks = (id, after, spent) => R.knownChecks(g).map((sign) => [CHECK_TEXT[sign].do, () => {
-  const found = R.check(g, id, sign); if (!found) return; save(); set({ zoom: sign === 'hands' && !narrow() ? 1.7 : 1, exam: sign }); play(found === 'bad' ? 'wrong' : 'fine'); after(found === 'bad' ? EXCUSE[sign] : '', seenText(id, sign));
+  const found = R.check(g, id, sign); if (!found) return; save(); set({ zoom: sign === 'hands' && !narrow() ? 1.7 : 1, exam: sign }); play(found === 'bad' ? 'wrong' : 'fine'); speak(...(found === 'bad' ? [[id, EXCUSE[sign]]] : [])); after(found === 'bad' ? EXCUSE[sign] : '', seenText(id, sign));
 }, { off: sign in g.people[id].seen || spent }]);
 
-let hush = 0;
+let lull = 0;
 const arrive = () => {
-  const id = R.visitor(g); clearTimeout(hush); play('knock'); set({ place: 'lobby', who: id, zoom: 0, going: 'in', since: before, still: false }); gate(CAST[id].hello);
+  const id = R.visitor(g); clearTimeout(lull); play('knock'); set({ place: 'lobby', who: id, zoom: 0, going: 'in', since: before, still: false }); gate(CAST[id].hello); speak([id, CAST[id].hello]);
 };
 const gate = (line, note = '') => {
   const id = R.visitor(g), p = g.people[id], c = CAST[id], spent = p.patience < 1; when();
   say(line, note || (spent ? 'They have had enough of questions. Decide.' : ''));
-  const question = (what, answer) => () => { const a = R.ask(g, id, what); save(); set({ zoom: 0.55 }); gate(a === 'slip' ? c.slip : answer); };
+  const question = (what, answer) => () => { const a = R.ask(g, id, what); save(); set({ zoom: 0.55 }); const said = a === 'slip' ? c.slip : answer, asked = what === 'why' ? WHY : c.q; gate(said); speak(...(asked.startsWith('(') ? [] : [[ME, asked]]), [id, said]); };
   const free = R.openFloors(g).some((f) => R.hasRoom(g, f));
-  offer([['Why have you come?', question('why', c.why), { off: spent || p.asked.includes('why') }], [c.q, question('test', c.fine), { off: spent || p.asked.includes('test') }], ...checks(id, gate, spent),
+  offer([[WHY, question('why', c.why), { off: spent || p.asked.includes('why') }], [c.q, question('test', c.fine), { off: spent || p.asked.includes('test') }], ...checks(id, gate, spent),
     [stage.zoom ? 'Step back' : 'Look closer', () => { set({ zoom: stage.zoom ? 0 : 1 }); gate($('line').textContent, $('note').textContent); }, { look: 'wide' }],
     [free ? 'Take them up' : 'No room left', () => { set({ zoom: 0 }); chooseFloor(id, (f) => leave(id, f), () => gate(line)); }, { off: !free }], ['Turn them away', () => leave(id, 0), { look: 'grave' }]]);
-  if (p.still && !p.hushed && spent) { p.hushed = true; save(); hush = setTimeout(() => { if (R.visitor(g) !== id) return; set({ still: true, zoom: 0 }); if ([...$('buttons').children].some((b) => b.textContent === 'Step back')) gate($('line').textContent, 'For a moment the rain stops. The water goes flat.'); else $('note').textContent = 'For a moment the rain stops. The water goes flat.'; hush = setTimeout(() => set({ still: false }), 4500); }, 1500); }
+  if (p.still && !p.hushed && spent) { p.hushed = true; save(); lull = setTimeout(() => { if (R.visitor(g) !== id) return; set({ still: true, zoom: 0 }); if ([...$('buttons').children].some((b) => b.textContent === 'Step back')) gate($('line').textContent, 'For a moment the rain stops. The water goes flat.'); else $('note').textContent = 'For a moment the rain stops. The water goes flat.'; lull = setTimeout(() => set({ still: false }), 4500); }, 1500); }
 };
 const chooseFloor = (id, done, back) => {
   say($('line').textContent, `Where will ${CAST[id].short} sleep?`);
   offer([...R.openFloors(g).toReversed().filter((f) => f !== g.people[id].floor).map((f) => { const n = R.housed(g, f); return [`Floor ${f}: ${n.length ? `${R.hasRoom(g, f) ? 'with' : 'full,'} ${n.map((i) => CAST[i].short).join(' and ')}` : 'empty'}`, () => done(f), { off: !R.hasRoom(g, f), look: 'wide' }]; }), ['Back', back, { look: 'wide' }]]);
 };
 const leave = async (id, floor) => {
-  clearTimeout(hush); if (floor) R.admit(g, id, floor); else R.refuse(g, id); save(); offer([]); set({ zoom: 0, still: false, going: floor ? 'lift' : 'out', since: before });
-  if (floor) { play('ride'); say('', `${CAST[id].short} steps in. Floor ${floor}.`); } else say(CAST[id].sent, '');
-  await wait(floor ? 2100 : 2600); if (floor) play('bell');
+  clearTimeout(lull); if (floor) R.admit(g, id, floor); else R.refuse(g, id); save(); offer([]); set({ zoom: 0, still: false, going: floor ? 'lift' : 'out', since: before });
+  if (floor) { play('ride'); say('', `${CAST[id].short} steps in. Floor ${floor}.`); hush(); await wait(2100); } else { say(CAST[id].sent, ''); await finish(speak([id, CAST[id].sent])); } if (floor) play('bell');
   if (g.phase === 'night') await cut(arrive); else dawn();
 };
 
-const news = (e) => ({ quiet: 'Morning, of a kind. Everyone you let in is still here.', killed: `${CAST[e.id]?.short}’s room on floor ${e.floor} is empty. The bed is soaked through, and the door was locked from the inside.`, floats: CAST[e.id]?.floats,
-  prints: 'Long wet handprints run up the outside of the gate, as high as the arch.', alone: 'There was nobody in the building but you. All night the lift went up and down by itself. Do not spend another night alone.' })[e.kind];
+// What happened in the night, one page each: who is gone, who was turned away for nothing.
+const news = (e) => {
+  if (e.kind === 'killed') return [`${CAST[e.id].short}’s room on floor ${e.floor} is empty. ${BED}`, [[ME, ABOUT[e.id].gone], [ME, BED]], () => play('wrong')];
+  const text = e.kind === 'floats' ? CAST[e.id].floats : e.kind === 'quiet' && !R.housed(g).length ? NEWS.nobody : NEWS[e.kind]; return [text, undefined, () => play('fine')];
+};
 const dawn = () => cut(() => {
   when(); if (g.over === 'seven') return finale(); if (g.phase === 'over') return lost();
   set({ place: 'house', who: null, zoom: 0, car: 1 });
-  const empty = g.report[0].kind === 'quiet' && !R.housed(g).length;
-  pages([...g.report.filter((e) => !(empty && e.kind === 'quiet')).map((e) => ['', news(e), () => play(e.kind === 'killed' ? 'wrong' : 'fine')]), ['', RADIO[g.night - 1]], ...(g.flood ? [['', 'The water has taken the first floor. Anyone sleeping there must be moved before tonight.']] : [])], day);
+  const radio = RADIO[g.night - 1][g.air];
+  tell([...g.report.map(news), [{ line: `The radio: “…${radio.say}…”`, note: '' }, [['radio', radio.say]]], [radio.aside], ...(g.flood ? [[NEWS.flood]] : [])], () => drop([LOG[g.night - 1], g.papers[g.night - 1]], day));
 });
+
+// ---------- papers ----------
+const ALL = [...LOG, ...PAPERS], found = () => read(FOUND, []);
+const sheet = (p) => { $('paper').className = p.kind; $('papername').textContent = p.title; $('papertext').replaceChildren(...p.text.map((x) => { const e = document.createElement('p'); e.textContent = x; return e; })); };
+const drop = (list, done) => { // something has been left in the lift
+  const p = typeof list[0] === 'string' ? ALL.find((x) => x.id === list[0]) : list[0], fresh = !found().includes(p.id);
+  if (fresh) keep(FOUND, [...found(), p.id]); offer([]); say('', p.kind === 'log' ? 'There is a page on the floor of the lift. It wasn’t there last night.' : 'Something else has come up with the water.');
+  sheet(p); play('paper'); speak(...p.text.map((x) => [p.by, x])); $('paper').returnValue = ''; $('paper').showModal();
+  $('paper').onclose = () => { $('paper').onclose = null; hush(); if (list.length > 1) drop(list.slice(1), done); else done(); };
+};
 const day = () => {
   set({ place: 'house', who: null, zoom: 0 }); save(); when();
   const wet = R.wet(g), n = R.housed(g).length; say('', !n ? 'Eight rooms and nobody in them.' : wet.length ? `${wet.map((i) => CAST[i].short).join(' and ')} cannot stay on the first floor.` : 'Visit anyone you want to talk to, look over, move, or send away.');
-  offer([['Open the gate for the night', () => { if (R.startNight(g)) { save(); cut(arrive); } }, { off: wet.length, look: 'wide' }]]);
+  offer([['Open the gate for the night', () => { if (R.startNight(g)) { save(); cut(nightfall); } }, { off: wet.length, look: 'wide' }]]);
   $('tags').replaceChildren(...R.housed(g).map((id) => { const b = document.createElement('button'); b.textContent = CAST[id].short; b.dataset.id = id; b.onclick = () => { play('bell'); stage.car = g.people[id].floor; cut(() => { set({ place: 'floor', who: id, zoom: 0 }); visit(id); }); }; return b; })); place();
 };
 const place = () => { const f = fitted(); for (const b of $('tags').children) { const [x, y] = spotOf(b.dataset.id); b.style.left = `${f.x + (W / 2 + (x - W / 2) * 1.03) * f.s}px`; b.style.top = `${f.y + (H / 2 + (y - 10 - H / 2) * 1.03) * f.s - (narrow() ? 18 : 12)}px`; } };
 const chat = (id) => {
-  const w = R.testimony(g, id), p = g.people[id], parts = [CAST[id].day[(g.night - 1) % 2]];
-  if (w) parts.push(`“The night ${CAST[w.victim].short} went, I heard ${HEARD[w.heard]}”`);
-  if (id === 'aaji') parts.push(g.cat ? `“And Raja will not set foot on floor ${g.cat}.”` : '“Raja slept like a king, on every floor.”');
-  return [parts.join(' '), p.night === g.night ? `${CAST[id].short} came in last night.` : ''];
+  const w = R.testimony(g, id), p = g.people[id], parts = [CAST[id].day[(g.night - 1) % 2], w && HEARD[w.heard], id === 'aaji' && CAT[g.cat ?? 0]].filter(Boolean);
+  return [parts.join(' '), [w && `About the night ${CAST[w.victim].short} was taken.`, p.night === g.night && `${CAST[id].short} came in last night.`].filter(Boolean).join(' '), parts];
 };
 const visit = (id, line, note = '') => {
-  when(); if (line === undefined) [line, note] = chat(id); say(line, note);
+  when(); if (line === undefined) { const c = chat(id); [line, note] = c; speak(...c[2].map((x) => [id, x])); } say(line, note);
   offer([...checks(id, (l, n) => visit(id, l, n), g.checks < 1), [stage.zoom ? 'Step back' : 'Look closer', () => { set({ zoom: stage.zoom ? 0 : 1 }); visit(id, $('line').textContent, $('note').textContent); }],
-    ['Move them', () => { set({ zoom: 0 }); chooseFloor(id, (f) => { R.move(g, id, f); save(); play('ride'); cut(day); }, () => visit(id)); }], ['Send them down', () => sure(id), { look: 'grave' }], ['Leave', () => cut(day), { look: 'wide' }]]);
+    ['Move them', () => { set({ zoom: 0 }); const now = [$('line').textContent, $('note').textContent]; chooseFloor(id, (f) => { R.move(g, id, f); save(); play('ride'); cut(day); }, () => visit(id, ...now)); }], ['Send them down', () => sure(id), { look: 'grave' }], ['Leave', () => cut(day), { look: 'wide' }]]);
 };
 const sure = (id) => { say('', `Send ${CAST[id].short} down to the water? If you are wrong, the others will hide from you, and you will get fewer checks each day.`); offer([['Send them down', () => sendDown(id), { look: 'grave' }], ['No', () => visit(id)]]); };
 const sendDown = async (id) => {
+  let said;
   R.evict(g, id); save(); play('ride');
-  await cut(() => { set({ place: 'lobby', who: id, zoom: 0, going: 'down', since: before, still: true }); say(CAST[id].sent); }); await wait(2600);
-  const fake = g.people[id].fake; play(fake ? 'wrong' : 'fine'); say(CAST[id].sent, fake ? `The water goes flat to receive it. It was never ${CAST[id].short}.` : `The water goes flat. It shows you ${CAST[id].short}, and nobody else. The whole building has heard the gate.`);
+  await cut(() => { set({ place: 'lobby', who: id, zoom: 0, going: 'down', since: before, still: true }); say(CAST[id].sent); said = speak([id, CAST[id].sent]); }); await finish(said);
+  const fake = g.people[id].fake, shown = ABOUT[id][fake ? 'never' : 'only']; play(fake ? 'wrong' : 'fine'); say(CAST[id].sent, shown); speak([ME, shown]);
   offer([['Go back up', () => cut(() => { set({ still: false }); day(); }), { look: 'wide' }]]);
 };
 
 const fate = (id) => { const p = g.people[id], up = { in: ['alive when the lift stopped', 'still in the building'], killed: ['taken in the night', ''], refused: ['turned away', 'turned away'], sent: ['sent back down by you', 'sent back down by you'], coming: ['never reached the gate', 'never reached the gate'] }[p.status][+p.fake]; return `${CAST[id].name}: ${p.fake ? 'not a person' : 'a person'}, ${up}.`; };
+const GAVE = { eyes: 'eyes that opened in the light', teeth: 'a second row of teeth', hands: 'too many fingers', breath: 'no breath', drip: 'water running up instead of down', story: 'an answer the register proves wrong' };
+const tells = (id) => { const p = g.people[id], list = p.signs.map((x) => GAVE[x]).join(', '); return !list ? [] : [p.fake ? `The signs: ${list}.` : `Only a scare: ${list}.`]; };
 const tally = (title, text) => {
   g.phase = 'over'; save(); const n = R.housed(g).filter((i) => !g.people[i].fake).length; say(title, text ?? `${n} ${n === 1 ? 'person is' : 'people are'} alive upstairs.`);
-  offer([['Who was who', () => { $('bookname').textContent = 'Who was who'; $('pages').replaceChildren(...Object.keys(g.people).map((id) => entry(fate(id)))); $('book').showModal(); }], ['Play again', () => cut(begin)]]);
+  offer([['Who was who', () => { $('bookname').textContent = 'Who was who'; $('pages').replaceChildren(...Object.keys(g.people).map((id) => entry(fate(id), tells(id)))); $('book').showModal(); }], ['Main menu', () => cut(title)]]);
 };
 const lost = () => {
   play('wrong'); set({ place: 'lobby', who: null, still: true, zoom: 0 });
-  pages(g.over === 'taken' ? [['', 'In the morning nobody answers when you knock. There is nobody left who could.'], ['', 'Then all the doors open together, and something polite asks you which floor.']] : [['', 'The second night alone, the lift comes down to fetch you.'], ['', 'The gate opens. It is very good at your voice.']], () => tally('The lift is out of service.', `You lasted ${g.night} ${g.night === 1 ? 'night' : 'nights'}.`));
+  tell((g.over === 'taken' ? TAKEN : ALONE).map((x) => [x]), () => tally('The lift is out of service.', `You lasted ${g.night} ${g.night === 1 ? 'night' : 'nights'}.`));
 };
 const finale = () => {
   set({ place: 'lobby', who: null, zoom: 0, still: false }); play('ride');
   const ghosts = Object.keys(g.people).filter((id) => { const p = g.people[id]; return !p.fake && ['killed', 'refused', 'sent'].includes(p.status); });
-  const losses = g.kills.map((k) => ['', news({ kind: 'killed', id: k.victim, floor: k.floor })]);
-  pages([['', SEVEN[0]], ['', SEVEN[1], () => play('ride')]], () => cut(() => { play('bell'); set({ place: 'seven', ghosts }); pages([['', SEVEN[2]], ['', LOST[ghosts.length ? 1 : 0]], ['', LAST], ...losses.map(([, n]) => ['', `By morning you are back on your stool. ${n}`])], () => tally('End of the third night.')); }));
+  tell([[SEVEN[0]], [SEVEN[1], undefined, () => play('ride')]], () => cut(() => {
+    play('bell'); set({ place: 'seven', ghosts });
+    tell([[SEVEN[2]], [LOST[ghosts.length ? 1 : 0]], [LAST[0]]], () => drop([LOG[2]], () => tell([[LAST[1]], ...g.report.map(news)], () => tally('End of the third night.'))));
+  }));
 };
 
 const entry = (text, found = []) => { const p = document.createElement('p'); p.textContent = text; for (const f of found) { const e = document.createElement('em'); e.textContent = f; p.append(e); } return p; };
-$('open').onclick = () => { $('bookname').textContent = 'Register, 1972'; $('pages').replaceChildren(...Object.keys(CAST).sort((a, b) => CAST[a].name.localeCompare(CAST[b].name)).map((id) => entry(CAST[id].book, Object.keys(g?.people[id].seen ?? {}).map((s) => seenText(id, s))))); $('book').showModal(); };
-$('shut').onclick = () => $('book').close();
-let quiet = false; $('sound').onclick = () => { quiet = !quiet; mute(quiet); $('sound').textContent = quiet ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', quiet); };
-
-const begin = () => { $('title').hidden = true; $('open').hidden = false; g = R.newGame(Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9, Object.keys(CAST)); set({ place: 'lobby', who: null, still: false, zoom: 0 }); level = 0; pages(INTRO.map((s) => ['', s]), () => { save(); arrive(); }); };
-const title = () => {
-  const old = load(); $('open').hidden = true; say('', '');
-  offer([old && ['Continue', () => { g = old; $('title').hidden = true; $('open').hidden = false; cut(g.phase === 'day' ? day : arrive); }, { look: 'wide' }], ['New night', () => cut(begin), { look: 'wide' }]]);
+// ---------- register, papers and menus ----------
+const book = (name, ...inside) => { $('bookname').textContent = name; $('pages').replaceChildren(...inside); if (!$('book').open) $('book').showModal(); $('book').scrollTop = 0; };
+const button = (text, act) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { play('tick'); act(); }; return b; };
+const byName = Object.keys(CAST).sort((x, y) => CAST[x].name.localeCompare(CAST[y].name));
+$('open').onclick = () => { play('paper'); book('Register, 1972', ...byName.map((id) => entry(CAST[id].book, Object.keys(g?.people[id].seen ?? {}).map((x) => seenText(id, x))))); };
+const papers = () => {
+  const have = found(), list = document.createElement('div'); list.className = 'list';
+  list.append(...ALL.map((p) => { const b = button(have.includes(p.id) ? p.title : 'Not found yet', () => { sheet(p); $('paper').showModal(); play('paper'); speak(...p.text.map((x) => [p.by, x])); $('paper').onclose = () => { $('paper').onclose = null; hush(); }; }); b.disabled = !have.includes(p.id); return b; }));
+  book('Papers', entry(`${have.length} of ${ALL.length} found. Pages are left in the lift each morning.`), list);
 };
+const slider = (name, k) => { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = name; Object.assign(i, { type: 'range', min: 0, max: 1, step: 0.1, value: volume[k] }); i.oninput = () => { setVolume(k, +i.value); keep(SET, volume); }; i.onchange = () => { if (k === 'voice') speak([ME, WHY]); else play('bell'); }; l.append(i); return l; };
+const settings = () => book('Settings', slider('Voices', 'voice'), slider('Rain and other sounds', 'sound'), entry('Every spoken line is also written on screen. If your device asks for less motion, the picture keeps still.'));
+const how = () => book('How to play', ...HOW.map((x) => entry(x)));
+const credits = () => book('Credits', entry('A game by sorodent, made with Claude.'), entry('Voices: recorded with Kokoro-82M by hexgrad, Apache 2.0.'), entry('Font: Almendra by Ana Sanfelippo, Open Font License.'), entry('Pictures and other sounds are made by the game itself.'));
+$('menu').onclick = () => { const list = document.createElement('div'); list.className = 'list'; list.append(button('Papers', papers), button('How to play', how), button('Settings', settings), button('Save and leave', () => { $('book').close(); clearTimeout(lull); cut(title); })); book('Menu', list); };
+$('shut').onclick = () => $('book').close(); $('keep').onclick = () => $('paper').close();
+
+const begin = () => {
+  front(false); g = R.newGame(Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9, Object.keys(CAST)); set({ place: 'lobby', who: null, still: false, zoom: 0 }); level = 0;
+  // The story varies between games: which broadcast is on the air, and which papers turn up. Unseen ones come first.
+  const seen = found(), mix = PAPERS.map((p, i) => [seen.includes(p.id) * 10 + ((g.seed * (i + 3)) % 97) / 97, p.id]).sort((x, y) => x[0] - y[0]); g.air = g.seed % 2; g.papers = mix.slice(0, 2).map((x) => x[1]);
+  tell(INTRO.map((x) => [x]), () => { save(); if (found().length) arrive(); else { hush(); how(); $('book').addEventListener('close', arrive, { once: true }); } });
+};
+const nightfall = () => { const [name, line] = NIGHT[g.night]; set({ place: 'lobby', who: null, zoom: 0, still: false }); when(); $('card').textContent = `Night ${g.night}. ${name}`; $('card').hidden = false; tell([[line]], () => { $('card').hidden = true; arrive(); }); };
+const front = (on) => { document.body.classList.toggle('front', on); for (const id of ['open', 'menu']) $(id).hidden = on; $('title').hidden = !on; if (on) $('when').textContent = ''; };
+const title = () => {
+  const old = load(), have = found().length; g = null; front(true); say('', ''); $('tags').replaceChildren(); $('card').hidden = true; set({ place: 'lobby', who: null, zoom: 0, still: false });
+  const fresh = () => cut(begin);
+  offer([old && [`Continue, ${old.phase === 'day' ? 'day' : 'night'} ${old.night}`, () => cut(() => { g = old; front(false); if (g.phase === 'day') day(); else arrive(); })],
+    ['New game', () => { if (!old) return fresh(); say('', 'This replaces your saved game.'); offer([['Start again', fresh, { look: 'grave' }], ['Back', title]]); }], ['How to play', how], [`Papers, ${have} of ${ALL.length}`, papers], ['Settings', settings], ['Credits', credits]]);
+};
+for (const [k, v] of Object.entries(read(SET, {}))) if (k in volume && v >= 0 && v <= 1) volume[k] = v;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && g && !document.querySelector('dialog[open]')) { e.preventDefault(); $('menu').click(); } });
 const resize = () => { const d = Math.min(devicePixelRatio, 2, 2560 / innerWidth); view.width = innerWidth * d; view.height = innerHeight * d; place(); };
 addEventListener('resize', resize); addEventListener('pointermove', (e) => { mouse = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; });
 if (location.hostname === '127.0.0.1') window.lift = { stage, set, get g() { return g; } };
-resize(); title(); requestAnimationFrame(frame);
+resize(); title(); loadVoices(); requestAnimationFrame(frame);

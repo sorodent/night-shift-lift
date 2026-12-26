@@ -7,10 +7,12 @@
 <link rel="stylesheet" href="style.css">
 <canvas id="view" aria-hidden="true"></canvas>
 <div id="tags"></div>
-<header><span id="when"></span><span><button id="open">Register</button><button id="sound" aria-pressed="false">Sound on</button></span></header>
+<header><span id="when"></span><span><button id="open">Register</button><button id="menu">Menu</button></span></header>
 <h1 id="title">Night Shift Lift</h1>
+<h2 id="card" hidden></h2>
 <main id="talk"><div id="words" aria-live="polite"><p id="line"></p><p id="note"></p></div><div id="buttons"></div></main>
-<dialog id="book" aria-labelledby="bookname"><h2 id="bookname">Register, 1972</h2><div id="pages"></div><button id="shut">Close</button></dialog>
+<dialog id="book" aria-labelledby="bookname"><h2 id="bookname"></h2><div id="pages"></div><button id="shut">Close</button></dialog>
+<dialog id="paper" aria-labelledby="papername"><h2 id="papername"></h2><div id="papertext"></div><button id="keep">Put it away</button></dialog>
 <div id="dark"></div>
 <script type="module" src="main.js"></script>
 </html>

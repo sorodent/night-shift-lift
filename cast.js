@@ -54,7 +54,7 @@ export const CAST = {
 
 export const EXCUSE = {
   eyes: '“The hospital put drops in them. It wears off.”', teeth: '“The first ones never fell out. My father’s were the same.”',
-  hands: '“I was born with them like that. People used to pay to see.”', breath: '“I’m frozen through, that’s all. Give me a minute.”',
+  hands: '“I was born with them like that. People paid money to look.”', breath: '“I’m frozen through, that’s all. Give me a minute.”',
 };
 export const CHECK_TEXT = {
   eyes: { do: 'Lantern to the eyes', ok: 'The pupils shrink from the light.', bad: 'The pupils open wider in the light, until there is almost no white.' },
@@ -62,24 +62,9 @@ export const CHECK_TEXT = {
   hands: { do: 'Look at the hands', ok: 'Wrinkled from the wet, but the right number of everything.', bad: 'You count the fingers twice. There are too many, and they are too long.' },
   breath: { do: 'Watch the breath', ok: 'It clouds in the cold air.', bad: 'The air in front of the mouth stays perfectly clear.' },
 };
+export const WHY = 'Why have you come?';
 export const HEARD = {
-  same: 'nothing on the stairs. Whatever did it was already on that floor.', above: 'wet feet, coming down the stairs. Then going back up.', below: 'wet feet, coming up the stairs. Then going back down.',
+  same: '“Last night I heard nothing on the stairs. Whatever it was, it was already on that floor.”', above: '“Last night I heard wet feet on the stairs, coming down. Then going back up.”', below: '“Last night I heard wet feet on the stairs, coming up. Then going back down.”',
 };
-export const INTRO = [
-  'Bombay, July 1972. It has been raining for nineteen days.',
-  'The low floors are gone all over the city. Your building still has dry rooms, and the only lift still running. You run it.',
-  'Above the fourth floor the doors are nailed shut, from the inside. That leaves you four floors, two rooms on each.',
-  'People will come to the gate. Most of them will be people.',
-  'Ask, look, then decide. You have the light and patience for three things with each visitor. The register knows who lives here. Something in the water has been practising.',
-];
-export const RADIO = [
-  'The radio: “…do not rely on faces. Look at the hands. They have trouble with hands. They cannot say their own names…” The second part is wrong. They have all been saying their names.',
-  'The radio: “…watch for breath in the cold. And watch the wet on them. Water should fall…” Then a long silence. Then someone who isn’t the announcer says good morning to you.',
-];
-export const SEVEN = [
-  'After the last visitor you close the gate. You do not touch the handle. The lift goes up.',
-  'Five. Six. Then the needle crosses the part of the dial where nothing is written, and stops.',
-  'There is a corridor. You have never seen it before, and you know where the light switch is.',
-];
-export const LOST = ['Nobody is standing there. There is only a stool, about your height, worn down in the middle.', 'They are standing where you left them. They don’t look angry. They look like people waiting for a lift.'];
-export const LAST = 'One of the doors has a card on it, in your handwriting: “Back in five minutes.”';
+export const CAT = { 0: '“And Raja slept like a king, on every floor.”', 1: '“And Raja will not set foot on the first floor.”', 2: '“And Raja will not set foot on the second floor.”', 3: '“And Raja will not set foot on the third floor.”', 4: '“And Raja will not set foot on the fourth floor.”' };
+export const ABOUT = Object.fromEntries(Object.entries(CAST).map(([id, c]) => [id, { gone: `${c.short}’s room is empty.`, never: `The water goes flat to receive it. It was never ${c.short}.`, only: `The water goes flat. It shows you ${c.short}, and nobody else.` }]));

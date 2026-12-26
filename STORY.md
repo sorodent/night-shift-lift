@@ -1,0 +1,24 @@
+# The story (all spoilers)
+
+## What happened
+- Bombay was seven islands, joined by filling in the sea. Sagar Mahal went up in 1901 on that fill. Every night the sea came back into the foundation pit.
+- On 3 July 1901 the sea wall gave way with seven men on the night shift below. The winchman told the contractor, Alcock, "back in five minutes" and took the lift down to fetch them. Nobody came up.
+- To avoid paying the families, Alcock wrote beside all eight names in the wage book: "gone up to seven". The dial, the letterboxes and the buttons skip 7, so that nobody would ask to see it.
+- The winchman is the liftman. He has run the lift ever since and does not know it. He does not age, or breathe.
+- The sea keeps what it is given, and it learned what people are from those seven. The visitors who are not people are its attempt to give them back. They want to go home, and the book says home is the seventh floor.
+
+## How the story is told
+Each source has one job, so players learn what to trust.
+- **The lift log** is always true. One page a morning, in order. It is in the liftman's own voice, which is the clue.
+- **Found papers** are true, but odd and from the side. One a morning, a different one each game until all are found.
+- **The radio** gives the next sign to look for, and one piece of advice that is wrong.
+- **Residents** notice things about the liftman himself.
+
+## Nights
+1. The gate. 2. The post office. 3. The first floor. Ends on floor 7 with the first real answer: who was on the winch.
+Planned: 4. the families of the seven are upstairs. 5. Alcock's granddaughter. 6. the night with no rain. 7. somebody who knows the liftman's name. 8. the wage book. 9. the visitors ask for seven by name. 10. who goes up.
+
+## What we took from others
+- Reviews of No, I'm Not a Human complain of vague clues, repeated broadcasts, guests whose fate is unclear, and a story that sets up more than it answers. So signs are drawn and can be checked, broadcasts and papers change between games, every loss is named at dawn, the end lists each impostor's signs, and night 3 answers something. ([GamingTrend](https://gamingtrend.com/reviews/no-im-not-a-human-review-are-you-alone/), [Notebookcheck](https://www.notebookcheck.net/No-I-m-not-a-Human-review-spoiler-free.1120344.0.html), [Adventure Game Hotspot](https://adventuregamehotspot.com/review/5252/no-im-not-a-human))
+- Its director gives facts to certain characters on certain days, and lets the radio change its mind. ([VGTimes](https://vgtimes.com/vgtimes-interviews/137161-big-interview-with-the-developer-of-no-im-not-a-human-how-the-game-was-created-who-the-guests-are-and-what-the-main-plot-is-really-about.html))
+- Frictional Games: start from the feeling you want, let players fill the gaps with their own fears, but not for a whole game, because pure vagueness wears out. ([Game Developer](https://gamedeveloper.com/design/four-ways-to-design-for-horror-from-i-amnesia-i-dev-frictional-games))
