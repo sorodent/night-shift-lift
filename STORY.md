@@ -1,7 +1,7 @@
 # The story (all spoilers)
 
 ## What happened
-- Bombay was seven islands, joined by filling in the sea. Sagar Mahal went up in 1901 on that fill. Every night the sea came back into the foundation pit.
+- Bombay was seven islands, joined by filling in the sea. Hotel Sagar Mahal went up in 1901 on that fill. Every night the sea came back into the foundation pit.
 - On 3 July 1901 the sea wall gave way with seven men on the night shift below. The winchman told the contractor, Alcock, "back in five minutes" and took the lift down to fetch them. Nobody came up.
 - To avoid paying the families, Alcock wrote beside all eight names in the wage book: "gone up to seven". The dial, the letterboxes and the buttons skip 7, so that nobody would ask to see it.
 - The winchman is the liftman. He has run the lift ever since and does not know it. He does not age, or breathe.

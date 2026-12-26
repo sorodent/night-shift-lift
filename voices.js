@@ -2,21 +2,22 @@
 import { CAST, WHY, EXCUSE, HEARD, CAT, ABOUT } from './cast.js';
 import * as S from './story.js';
 
-// `mix` blends Kokoro voices. Pitch below 1 is a bigger, older throat. `accent` turns the vowels and consonants Indian.
+// `mix` blends Kokoro voices. The h* ones are Indian but muffled, so each is mixed with a clearer one, and
+// `accent` turns the vowels and consonants Indian. Pitch above 1 is lighter and younger.
 export const VOICES = {
-  liftman: { mix: { hm_psi: 1 }, speed: 0.98, pitch: 0.86, accent: true },
-  boy: { mix: { hf_beta: 1 }, speed: 0.88, pitch: 1.27, accent: true },
-  clerk: { mix: { hm_psi: 0.6, bm_fable: 0.4 }, speed: 0.92, pitch: 1.02, accent: true },
-  fisher: { mix: { hf_alpha: 1 }, speed: 0.92, pitch: 0.88, accent: true },
-  bride: { mix: { hf_beta: 0.8, af_nicole: 0.2 }, speed: 0.8, pitch: 1.02, accent: true },
-  doctor: { mix: { bf_emma: 0.7, hf_alpha: 0.3 }, speed: 0.92, pitch: 0.9, accent: true },
-  constable: { mix: { hm_omega: 1 }, speed: 0.95, pitch: 0.86, accent: true },
-  ustad: { mix: { am_santa: 0.5, hm_omega: 0.5 }, speed: 0.8, pitch: 0.94, accent: true },
-  rosy: { mix: { bf_lily: 0.8, af_nicole: 0.2 }, speed: 0.84, pitch: 0.93 },
-  ganpat: { mix: { hm_omega: 0.7, am_puck: 0.3 }, speed: 0.98, pitch: 1.1, accent: true },
-  aaji: { mix: { hf_alpha: 0.6, bf_lily: 0.4 }, speed: 0.76, pitch: 0.97, accent: true, old: true },
-  radio: { mix: { bm_fable: 1 }, speed: 0.92, pitch: 0.98, radio: true },
-  reader: { mix: { bm_fable: 0.6, am_santa: 0.4 }, speed: 0.88, pitch: 0.92 },
+  liftman: { mix: { bm_fable: 0.7, hm_psi: 0.3 }, speed: 0.92, pitch: 1.15, accent: true },
+  boy: { mix: { bf_lily: 0.6, hf_beta: 0.4 }, speed: 0.9, pitch: 1.38, accent: true },
+  clerk: { mix: { bm_fable: 0.45, hm_omega: 0.55 }, speed: 0.92, pitch: 1.26, accent: true },
+  fisher: { mix: { hf_alpha: 0.5, bf_emma: 0.5 }, speed: 0.98, pitch: 1, accent: true },
+  bride: { mix: { bf_lily: 0.5, hf_beta: 0.5 }, speed: 0.86, pitch: 1.1, accent: true },
+  doctor: { mix: { bf_emma: 1 }, speed: 0.98, pitch: 0.98, accent: true },
+  constable: { mix: { am_puck: 0.6, hm_omega: 0.4 }, speed: 0.98, pitch: 1.12, accent: true },
+  ustad: { mix: { am_santa: 0.8, hm_omega: 0.2 }, speed: 0.92, pitch: 1, accent: true },
+  rosy: { mix: { bf_lily: 0.7, af_nicole: 0.3 }, speed: 0.95, pitch: 1.05 },
+  ganpat: { mix: { am_puck: 0.7, bm_fable: 0.3 }, speed: 0.95, pitch: 1.32, accent: true },
+  aaji: { mix: { hf_alpha: 0.5, bf_emma: 0.5 }, speed: 0.82, pitch: 1.14, accent: true, old: true },
+  radio: { mix: { bm_fable: 1 }, speed: 0.98, pitch: 1.2, radio: true },
+  reader: { mix: { bm_fable: 0.6, am_santa: 0.4 }, speed: 0.96, pitch: 1.08 },
 };
 
 export const spoken = () => {

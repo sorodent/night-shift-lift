@@ -12,7 +12,7 @@ import { VOICES, spoken, key } from '../voices.js';
 const [libs, model, clips, part, of = '1'] = process.argv.slice(2), RATE = 24000;
 // Names the English dictionary gets wrong, spelled in sounds. These skip the accent.
 const SAY = { Bombay: 'bɒmbˈeː', Pintu: 'pˈɪnʈuː', Deshpande: 'ɖeːʃpˈaːɳɖeː', Kashibai: 'kˈaːʃiːbaːiː', Sunanda: 'sʊnˈəndaː', Irani: 'ɪrˈaːniː', Shinde: 'ʃˈɪndeː', Ustad: 'ʊsʈˈaːd', Karim: 'kəɾˈiːm', Ganpat: 'ɡˈəɳpət', 'Leela-aaji': 'lˈiːlaː ˈaːdʒiː', Raja: 'ɾˈaːdʒaː', Toofan: 'ʈuːfˈaːn', Sagar: 'sˈaːɡəɾ', Mahal: 'məhˈɛl', Khandala: 'kʰəɳɖˈaːlaː', Pune: 'pˈuːneː', bhaiya: 'bʱˈəjjaː', dal: 'dˈaːl', Alcock: 'ˈɔːlkɒk', sarangi: 'sˈaːɾəŋɡiː', tiffins: 'ʈˈɪfɪns', tiffin: 'ʈˈɪfɪn' };
-const filter = (v) => [`asetrate=${Math.round(RATE * v.pitch)}`, `aresample=${RATE}`, `atempo=${(1 / Math.max(0.9, Math.min(1.2, v.pitch))).toFixed(3)}`, v.old && 'vibrato=f=5.4:d=0.16', v.radio && 'highpass=f=420,lowpass=f=2700,acrusher=bits=9:mix=0.35,tremolo=f=0.7:d=0.18', 'highpass=f=70', 'loudnorm=I=-17:TP=-1.5', `aresample=${RATE}`].filter(Boolean).join();
+const filter = (v) => [`asetrate=${Math.round(RATE * v.pitch)}`, `aresample=${RATE}`, `atempo=${(1 / Math.max(0.9, Math.min(1.2, v.pitch))).toFixed(3)}`, v.old && 'vibrato=f=5.4:d=0.16', v.radio && 'highpass=f=420,lowpass=f=2700,acrusher=bits=9:mix=0.35,tremolo=f=0.7:d=0.18', 'highpass=f=110,equalizer=f=260:t=o:w=1.4:g=-4,equalizer=f=3400:t=o:w=1.6:g=5,treble=g=6:f=6000,acompressor=threshold=-20dB:ratio=2.5:attack=6:release=90', 'loudnorm=I=-16:TP=-1.5', `aresample=${RATE}`].filter(Boolean).join();
 const jobs = [...new Map(spoken().map(([who, line]) => [key(who, line), { who, line, v: VOICES[who] }]))].map(([k, j]) => ({ ...j, k, file: `${clips}/${createHash('sha1').update(k + JSON.stringify(j.v) + filter(j.v) + JSON.stringify(SAY) + (j.v.accent ? 2 : '')).digest('hex').slice(0, 16)}.mp3` }));
 
 if (part === 'pack') {
@@ -43,7 +43,7 @@ else {
     const ids = [...await sounds(j.line, j.v.accent)].map((c) => vocab[c]).filter((x) => x !== undefined), row = Math.min(ids.length - 1, 509) * 256, style = new Float32Array(256);
     for (const [name, share] of Object.entries(j.v.mix)) voice(name).subarray(row, row + 256).forEach((x, i) => { style[i] += x * share; });
     const out = await session.run({ input_ids: new ort.Tensor('int64', BigInt64Array.from([0, ...ids, 0].map(BigInt)), [1, ids.length + 2]), style: new ort.Tensor('float32', style, [1, 256]), speed: new ort.Tensor('float32', Float32Array.of(j.v.speed), [1]) });
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-af', filter(j.v), '-ac', '1', '-b:a', '32k', '-map_metadata', '-1', '-write_xing', '0', j.file], { input: Buffer.from(Float32Array.from(out[session.outputNames[0]].data).buffer) });
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-af', filter(j.v), '-ac', '1', '-b:a', '48k', '-map_metadata', '-1', '-write_xing', '0', j.file], { input: Buffer.from(Float32Array.from(out[session.outputNames[0]].data).buffer) });
     made++;
   }
   console.log(`part ${part}: ${made} recorded`);

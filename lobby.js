@@ -173,3 +173,61 @@ export const corridor = (seventh) => {
   glow(c, 801, 130, 720, seventh ? 'rgba(90,220,205,.42)' : 'rgba(255,196,100,.62)'); glow(c, 801, 124, 170, seventh ? 'rgba(200,255,240,.8)' : 'rgba(255,236,180,.85)');
   return el;
 };
+
+// The hotel in the storm, from the water. Count the rows of windows.
+export const ROWS = Array.from({ length: 10 }, (_, i) => 696 - i * 54);
+export const outside = () => {
+  const [el, c] = canvas(W, H, DETAIL), r = rng(71), g = new Pen(c, 47);
+  const sky = c.createLinearGradient(0, 0, 0, 760); sky.addColorStop(0, '#1a1838'); sky.addColorStop(0.45, '#4a3a68'); sky.addColorStop(0.8, '#b0607a'); sky.addColorStop(1, '#e8a070'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 34; i++) { const y = r() * 460; wash(c, r, blob(r() * W, y, 150 + r() * 200, 26 + r() * 56), y < 220 ? ['#141430', '#2c2650', '#3a2f5c'][i % 3] : ['#6c4672', '#c8788a', '#40386a'][i % 3], { alpha: 0.46 }); }
+  glow(c, 470, 560, 460, 'rgba(255,170,110,.55)');
+  for (let i = 0; i < 26; i++) { const x = i * 66 - 20, h = 60 + r() * 150; if (x > 860 && x < 1330) continue; wash(c, r, box(x, 730 - h, 50 + r() * 34, h + 40), i % 2 ? '#5a4470' : '#473a66', { alpha: 0.75, rough: 0.05 }); if (r() < 0.4) wash(c, r, box(x + 16, 742 - h, 7, 10), '#ffd08a', { alpha: 0.9, layers: 4, rough: 0.1 }); }
+  // the hotel
+  g.shape([[902, 800], [914, 170], [1286, 170], [1298, 800]], '#8c5560', { sharp: true, w: 6, shade: [46, 0], hatch: 11, inside: () => { for (let i = 0; i < 22; i++) wash(c, r, blob(920 + r() * 360, 180 + r() * 600, 60, 46), ['#a86a62', '#6a3f58', '#b98068'][i % 3], { alpha: 0.35 }); } });
+  g.shape([[890, 176], [902, 142], [1298, 142], [1310, 176]], '#6a3f4c', { sharp: true, w: 5, hatch: 7 });
+  g.shape([[1010, 142], [1022, 92], [1060, 58], [1100, 40], [1140, 58], [1178, 92], [1190, 142]], '#7c4a50', { w: 5, hatch: 7 }); g.dot(1100, 100, 25); g.dot(1100, 100, 20, 20, '#ffe2a0'); g.line([[1100, 100], [1100, 86]], 4); g.line([[1100, 100], [1110, 106]], 4);
+  g.line([[1100, 40], [1101, 4]], 4); g.shape([[1101, 6], [1140, 14], [1132, 24], [1101, 28]], '#8e2430', { sharp: true, w: 3, shade: null });
+  ROWS.forEach((y, i) => {
+    for (let k = 0; k < 6; k++) {
+      const x = 942 + k * 56 + (k > 2 ? 10 : 0), seven = i === 7, on = !seven && i > 0 && i < 5 && r() < 0.62;
+      g.shape([[x, y], [x + 1, y - 26], [x + 13, y - 34], [x + 26, y - 26], [x + 27, y]], seven ? '#0f3f46' : on ? '#ffcf78' : '#2a2140', { w: 3.2, shade: on || seven ? null : [5, 5], hatch: 0 }); g.line([[x + 13, y - 32], [x + 13, y]], 2.2); g.line([[x - 4, y + 4], [x + 31, y + 4]], 4);
+      if (on) glow(c, x + 13, y - 14, 46, 'rgba(255,180,80,.55)'); if (seven) glow(c, x + 13, y - 14, 40, 'rgba(90,235,215,.35)');
+      if (i > 4 && !seven) { g.line([[x - 2, y - 6], [x + 30, y - 24]], 4.5, { colour: '#4a2f2c' }); g.line([[x - 2, y - 22], [x + 30, y - 8]], 4.5, { colour: '#4a2f2c' }); }
+    }
+  });
+  // the sign runs down the corner
+  g.shape([[1306, 214], [1352, 214], [1352, 560], [1306, 560]], '#3a2338', { sharp: true, w: 5, hatch: 0, shade: [6, 0] }); for (const y of [250, 520]) g.line([[1290, y], [1308, y]], 6);
+  c.font = '46px Almendra'; c.textAlign = 'center'; [...'HOTEL'].forEach((ch, i) => { c.fillStyle = i === 3 ? '#7c5a5c' : '#ffb46a'; c.fillText(ch, 1329, 270 + i * 62); if (i !== 3) glow(c, 1329, 255 + i * 62, 62, 'rgba(255,120,70,.55)'); });
+  g.shape([[1010, 800], [1010, 716], [1034, 690], [1100, 680], [1166, 690], [1190, 716], [1190, 800]], '#ffcf78', { w: 5.5, shade: null }); glow(c, 1100, 730, 190, 'rgba(255,190,90,.8)'); for (const x of [1056, 1100, 1144]) g.line([[x, 684], [x, 800]], 4); g.shape([[980, 676], [1100, 652], [1220, 676], [1212, 694], [1100, 674], [988, 694]], '#8e2430', { w: 4.5, hatch: 5 });
+  return el;
+};
+// What the sea carries past, drawn over the moving water.
+export const flotsam = () => {
+  const [el, c] = canvas(W, H, 1.2), g = new Pen(c, 51);
+  g.shape([[610, 812], [616, 768], [630, 758], [772, 762], [790, 776], [792, 816]], '#a03a3a', { sharp: true, hatch: 7, shade: [9, -7] }); for (let i = 0; i < 4; i++) g.shape([[630 + i * 38, 778], [658 + i * 38, 779], [658 + i * 38, 800], [630 + i * 38, 799]], '#241a38', { sharp: true, w: 3, shade: null });
+  g.shape([[470, 860], [500, 846], [610, 852], [634, 868], [600, 884], [496, 880]], '#5a3a2c', { hatch: 6 }); g.line([[548, 850], [550, 780]], 5); g.shape([[552, 784], [598, 834], [552, 838]], '#d8cdb0', { sharp: true, w: 4, hatch: 6 });
+  g.line([[1436, 830], [1430, 640], [1420, 600], [1386, 588]], 8); g.dot(1382, 596, 10, 8, '#ffe9b0'); glow(c, 1382, 598, 90, 'rgba(255,214,130,.9)');
+  return el;
+};
+
+// The seven islands, before anybody filled in the sea.
+export const islands = () => {
+  const [el, c] = canvas(W, H, DETAIL), r = rng(83), g = new Pen(c, 61);
+  c.fillStyle = '#d9c391'; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) wash(c, r, blob(r() * W, r() * H, 130 + r() * 130, 80 + r() * 90), ['#e6d5a8', '#c7a970', '#cdb27c', '#b7946a'][i % 4], { alpha: 0.4 });
+  for (let i = 0; i < 26; i++) wash(c, r, blob(300 + r() * 1000, r() * H, 170, 100), i % 2 ? '#6fa3a0' : '#4f8a92', { alpha: 0.34 });
+  const spots = [[800, 760, 66, 92], [752, 636, 44, 50], [812, 530, 86, 70], [716, 430, 62, 78], [872, 392, 58, 62], [760, 268, 84, 74], [866, 158, 72, 62]];
+  spots.forEach(([x, y, a, b], i) => {
+    for (let k = 3; k > 0; k--) g.line(blob(x, y, a + k * 13, b + k * 13, 11), 2, { closed: true, colour: 'rgba(30,62,80,.55)', wobble: 3 });
+    g.shape(blob(x, y, a, b, 9).map(([p, q]) => [p + (r() - 0.5) * 26, q + (r() - 0.5) * 26]), ['#a8a75e', '#b58d52', '#8d9c5a'][i % 3], { w: 5, hatch: 8, shade: [10, -8] });
+    for (let k = 0; k < 3; k++) { const px = x - a * 0.4 + k * a * 0.4, py = y + (k % 2) * 16; g.line([[px, py + 12], [px + 3, py - 14]], 3.4); for (const m of [-1, 0, 1]) g.line([[px + 3, py - 14], [px + 3 + m * 10, py - 20], [px + 3 + m * 16, py - 11]], 2.6, { colour: '#3c5a35' }); }
+  });
+  for (let i = 0; i < 6; i++) { const [a, b] = [spots[i], spots[i + 1]]; for (let k = 1; k < 12; k++) { const u = k / 12; g.dot(a[0] + (b[0] - a[0]) * u + (r() - 0.5) * 34, a[1] + (b[1] - a[1]) * u, 6 + r() * 5, 5 + r() * 3, '#6d5a4a'); } }
+  g.line([[784, 742], [816, 776]], 7, { colour: '#a3262f' }); g.line([[816, 742], [784, 776]], 7, { colour: '#a3262f' });
+  for (const [x, y] of [[420, 300], [1180, 640], [1120, 210], [480, 690]]) for (let k = 0; k < 3; k++) g.line([[x + k * 16, y + k * 20], [x + 26 + k * 16, y - 10 + k * 20], [x + 52 + k * 16, y + k * 20], [x + 78 + k * 16, y - 10 + k * 20]], 3, { colour: '#27566a' });
+  g.dot(1240, 380, 62); g.dot(1240, 380, 57, 57, '#e6d5a8'); g.shape([[1240, 306], [1254, 380], [1240, 454], [1226, 380]], '#a3262f', { sharp: true, w: 3.4, shade: [7, 0], hatch: 0 }); g.shape([[1166, 380], [1240, 368], [1314, 380], [1240, 392]], '#e6d5a8', { sharp: true, w: 3.4, shade: null });
+  // something large under the water, drawn by a careful hand
+  g.line([[330, 520], [420, 470], [520, 520], [600, 590], [640, 560]], 9, { colour: '#27465a' }); for (let k = 0; k < 6; k++) g.line([[370 + k * 40, 500 + k * 10], [380 + k * 40, 462 + k * 12]], 4, { colour: '#27465a' }); g.dot(352, 508, 5, 5, '#e6d5a8');
+  c.fillStyle = 'rgba(60,34,20,.22)'; for (const x of [533, 1066]) c.fillRect(x, 0, 5, H); c.fillRect(0, 450, W, 5);
+  return el;
+};

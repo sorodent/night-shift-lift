@@ -1,17 +1,17 @@
 import { VISITORS, drawVisitor, drawOperator } from './people.js';
-import { W, H, WATER, SPOTS, DETAIL, base, canvas, street, lobby, cage, foreground, paper, glow, house, corridor } from './lobby.js';
+import { W, H, WATER, SPOTS, DETAIL, base, canvas, street, lobby, cage, foreground, paper, glow, house, corridor, outside, flotsam, islands, ROWS } from './lobby.js';
 import { rng } from './paint.js';
 import * as R from './rules.js';
 import { CAST, WHY, CHECK_TEXT, EXCUSE, HEARD, CAT, ABOUT } from './cast.js';
 import { INTRO, NIGHT, RADIO, LOG, PAPERS, SEVEN, LOST, LAST, BED, NEWS, TAKEN, ALONE, HOW } from './story.js';
-import { play, speak, hush, setVolume, volume, loadVoices } from './sound.js';
+import { play, speak, hush, setVolume, volume, loadVoices, ambience } from './sound.js';
 
 const $ = (id) => document.getElementById(id), view = $('view'), ctx = view.getContext('2d'), SAVE = 'lift-save-2', FOUND = 'lift-found', SET = 'lift-settings', ME = 'liftman';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 await document.fonts.load('20px Almendra');
 
 // ---------- pictures ----------
-const far = street(), wall = lobby(), [cageBack, cageFront] = cage(), near = foreground(), grain = paper(), rooms = house(), landing = corridor(false), seventh = corridor(true);
+const far = street(), wall = lobby(), [cageBack, cageFront] = cage(), near = foreground(), grain = paper(), rooms = house(), landing = corridor(false), seventh = corridor(true), storm = outside(), adrift = flotsam(), map = islands();
 const PW = 440, PH = 560, SHARP = 2.6, FEET = 500;
 const [person, pc] = canvas(PW, PH, SHARP), [truth, tc] = canvas(PW, PH, 1.4), [man, mc] = canvas(260, 440, SHARP), [scene, sc] = canvas(W, H, 0.6);
 const small = Object.fromEntries(Object.keys(CAST).map((id) => [id, canvas(PW, PH, 0.8)]));
@@ -21,8 +21,11 @@ const motes = Array.from({ length: 34 }, () => ({ x: 460 + r() * 980, y: 160 + r
 
 let g = null, mouse = [0, 0], cam = [0, 0], zoom = 0, before = 0, lastBoil = -1, clear = 0, level = 0, carX = base(1);
 // What is on the stage. `going` moves the visitor: 'in' from the street, 'lift' into the cage, 'out' away, 'down' into the water.
-const stage = { place: 'lobby', who: null, zoom: 0, exam: null, going: 'in', since: 0, still: false, ghosts: [], car: 1 };
-const set = (o) => { Object.assign(stage, 'zoom' in o ? { exam: null } : {}, o); $('buttons').classList.toggle('faint', stage.still && !!stage.who && stage.going !== 'down'); lastBoil = -1; };
+const stage = { place: 'lobby', who: null, zoom: 0, exam: null, going: 'in', since: 0, still: false, ghosts: [], car: 1, shot: null };
+// Slow camera moves for the menu and the opening: what is shown, where the camera goes from and to (x, y, zoom), and for how long.
+const shot = (img, from, to = from, secs = 1) => ({ place: 'shot', who: null, zoom: 0, still: false, shot: { img, from, to, secs, since: before } });
+const HOME = shot('outside', [800, 450, 1.03]).shot;
+const set = (o) => { if (o.place) ambience(o.place !== 'shot' ? o.place : o.shot === HOME || o.shot.img !== 'house' ? 'menu' : 'house'); Object.assign(stage, 'zoom' in o ? { exam: null } : {}, o); $('buttons').classList.toggle('faint', stage.still && !!stage.who && stage.going !== 'down'); lastBoil = -1; };
 
 const looks = (id) => ({ ...(id === stage.who && stage.exam ? { [stage.exam]: g.people[id].seen[stage.exam] } : {}), drip: g.people[id].signs.includes('drip') });
 const tint = (c, w, h, cool = 'rgba(70,150,170,.34)', warm = 'rgba(255,160,60,.30)') => {
@@ -44,7 +47,7 @@ const redraw = (t, boil) => {
 const narrow = () => innerWidth <= 820;
 const fitted = () => { // how the 1600 by 900 picture sits in the window
   if (stage.place === 'house' && narrow()) { const s = innerWidth / 1230; return { s, x: -185 * s, y: 150 }; }
-  const s = Math.max(innerWidth / W, innerHeight / H), focus = narrow() ? 740 : 800; return { s, x: Math.min(0, Math.max(innerWidth - W * s, innerWidth / 2 - focus * s)), y: (innerHeight - H * s) / 2 };
+  const s = Math.max(innerWidth / W, innerHeight / H), focus = narrow() && stage.place !== 'shot' ? 740 : 800; return { s, x: Math.min(0, Math.max(innerWidth - W * s, innerWidth / 2 - focus * s)), y: (innerHeight - H * s) / 2 };
 };
 const spotOf = (id) => { const f = g.people[id].floor; return [SPOTS[R.housed(g, f).indexOf(id)][0], base(f)]; };
 const ease = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
@@ -88,6 +91,28 @@ const paintLobby = (t, still, layer) => {
   });
 };
 
+const lightning = (t) => { const k = t % 11.7; return k < 0.12 || (k > 0.22 && k < 0.42) ? 0.5 : 0; };
+const paintShot = (t, still) => { // a phone sees a narrow slice, so wide views are aimed at the hotel
+  const { img, from, to, secs, since } = stage.shot, k = still ? 1 : Math.min(1, (t - since) / secs), u = k * k * (3 - 2 * k), at = from.map((v, i) => v + (to[i] - v) * u), f = fitted(), z = at[2];
+  const vis = Math.min(1, innerWidth / (W * f.s)), half = W / 2 / z * vis, tall = H / 2 / z * Math.min(1, innerHeight / (H * f.s)), x = Math.max(half, Math.min(W - half, (narrow() && img === 'outside' ? Math.max(1090, at[0]) : at[0]) + cam[0] * 9)), y = Math.max(tall, Math.min(H - tall, at[1] + cam[1] * 5));
+  ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-x, -y);
+  if (img === 'map') ctx.drawImage(map, 0, 0, W, H); else if (img === 'house') ctx.drawImage(rooms, 0, 0, W, H);
+  else {
+    ctx.drawImage(storm, 0, 0, W, H); const flash = still ? 0 : lightning(t);
+    if (flash) { ctx.fillStyle = `rgba(214,200,255,${flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
+    if (!still && t % 23 > 15 && t % 23 < 19) { const wx = 942 + 2 * 56 + 13, wy = ROWS[7] - 4, w = Math.sin(t * 5) * 4; ctx.fillStyle = '#7ff0dc'; ctx.beginPath(); ctx.arc(wx, wy - 16, 5, 0, 7); ctx.fill(); ctx.fillRect(wx - 5, wy - 11, 10, 13); ctx.strokeStyle = '#7ff0dc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(wx + 4, wy - 8); ctx.lineTo(wx + 10 + w, wy - 22); ctx.stroke(); }
+    [['#3b3560', 748, 9, 0.011, 0.7], ['#2c3a5e', 782, 12, 0.009, -0.9], ['#1e3350', 824, 15, 0.0075, 1.1], ['#122238', 872, 17, 0.006, -1.3]].forEach(([colour, top, high, wide, fast], n) => {
+      if (n === 2) { ctx.save(); ctx.translate(0, still ? 0 : Math.sin(t * 0.9) * 6); ctx.drawImage(adrift, 0, 0, W, H); ctx.restore(); }
+      const wave = (px) => top + (still ? 0 : Math.sin(px * wide + t * fast) * high + Math.sin(px * wide * 2.7 - t * fast * 1.4) * high * 0.4);
+      ctx.beginPath(); ctx.moveTo(0, H); for (let px = 0; px <= W; px += 16) ctx.lineTo(px, wave(px)); ctx.lineTo(W, H); ctx.fillStyle = colour; ctx.globalAlpha = 0.9; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); for (let px = 0; px <= W; px += 16) ctx[px ? 'lineTo' : 'moveTo'](px, wave(px)); ctx.strokeStyle = n < 2 ? 'rgba(255,190,150,.5)' : 'rgba(150,190,220,.4)'; ctx.lineWidth = 3; ctx.stroke();
+    });
+    glow(ctx, 1100, 800, 190, 'rgba(255,180,90,.35)');
+    ctx.strokeStyle = 'rgba(225,215,245,.38)'; ctx.lineWidth = 1.7; ctx.beginPath(); for (const d of rain) { const ry = still ? d.y : (d.y + t * d.v) % 960, rx = (((d.x - 400) * 2.5 - ry * 0.32) % W + W) % W; ctx.moveTo(rx, ry); ctx.lineTo(rx - d.l * 0.32, ry + d.l); } ctx.stroke();
+  }
+  ctx.restore();
+};
+
 const paintHouse = (t, still, layer) => layer(ctx, 0.35, () => {
   ctx.drawImage(rooms, 0, 0, W, H);
   for (const f of R.FLOORS) for (const [i, [x]] of SPOTS.entries()) {
@@ -120,7 +145,7 @@ const frame = (ms) => {
   const z = 1.03 + zoom * (upstairs ? 1.2 : 1.47), aim = Math.min(1, zoom), fx = W / 2 + (740 - W / 2) * aim, fy = H / 2 + (feet - tall * (upstairs ? 1.12 : 1) - H / 2) * aim, fit = fitted(), d = view.width / innerWidth;
   const layer = (c, depth, draw) => { c.save(); if (c === ctx) { c.translate(W / 2 - cam[0] * 16 * depth, H / 2 - cam[1] * 8 * depth); c.scale(z, z); c.translate(-fx, -fy); } draw(c); c.restore(); };
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = stage.place === 'house' ? '#1c4552' : '#0b1016'; ctx.fillRect(0, 0, view.width, view.height); if (stage.place === 'house') { ctx.fillStyle = '#6f8095'; ctx.fillRect(0, 0, view.width, view.height * 0.25); } ctx.setTransform(fit.s * d, 0, 0, fit.s * d, fit.x * d, fit.y * d);
-  if (stage.place === 'lobby') paintLobby(t, still, layer); else if (stage.place === 'house') paintHouse(t, still, layer); else paintLanding(t, still, layer);
+  if (stage.place === 'lobby') paintLobby(t, still, layer); else if (stage.place === 'shot') paintShot(t, still); else if (stage.place === 'house') paintHouse(t, still, layer); else paintLanding(t, still, layer);
   if (stage.place === 'lobby' && zoom < 0.98) { ctx.save(); ctx.globalAlpha = 1 - zoom; ctx.translate(W / 2 - cam[0] * 46, H / 2 - cam[1] * 20); ctx.scale(1 + zoom, 1 + zoom); ctx.drawImage(near, -W / 2 - 100, -H / 2 - 60); ctx.restore(); }
   ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.42; ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, W, H); ctx.restore();
   if (stage.place !== 'house') { const e = ctx.createRadialGradient(W / 2, H * 0.46, 420, W / 2, H * 0.5, 1020); e.addColorStop(0, 'rgba(8,8,20,0)'); e.addColorStop(1, 'rgba(8,8,20,.86)'); ctx.fillStyle = e; ctx.fillRect(0, 0, W, H); }
@@ -136,11 +161,18 @@ const offer = (list) => {
 };
 const wait = (ms) => new Promise((done) => { setTimeout(done, calm.matches ? Math.min(ms, 300) : ms); });
 const finish = (speech) => Promise.all([wait(2600), Promise.race([speech, wait(9000)])]); // time to hear them out
-const cut = async (change) => { hush(); offer([]); $('tags').replaceChildren(); $('dark').classList.add('on'); await wait(480); zoom = 0; change(); $('dark').classList.remove('on'); };
-// Pages of story: [words, who says them, what else happens]. Spoken and shown together.
+const cut = async (change) => { telling++; document.body.classList.remove('film'); hush(); offer([]); $('tags').replaceChildren(); $('dark').classList.add('on'); await wait(480); zoom = 0; change(); $('dark').classList.remove('on'); };
+// Pages of story: [words, who says them, what else happens]. Spoken and shown together. Each page turns itself
+// once it has been said and there has been time to read it, unless that is switched off in the settings.
+let telling = 0; const auto = { on: true };
 const tell = (list, done, i = 0) => {
-  const [text, voice, before] = list[i]; before?.(); if (typeof text === 'string') say('', text); else say(text.line, text.note); speak(...(voice ?? [[ME, typeof text === 'string' ? text : text.note]]));
-  offer([['Continue', () => (i + 1 < list.length ? tell(list, done, i + 1) : done()), { look: 'wide' }], list.length - i > 2 && ['Skip', done, { look: 'wide quiet' }]]);
+  const [text, voice, before] = list[i], mine = ++telling, words = typeof text === 'string' ? text : `${text.line} ${text.note}`;
+  before?.(); if (typeof text === 'string') say('', text); else say(text.line, text.note);
+  const turnTo = (n) => { if (mine !== telling) return; telling++; document.body.classList.remove('film'); if (n < list.length) tell(list, done, n); else done(); };
+  document.body.classList.toggle('film', auto.on);
+  offer([['Continue', () => turnTo(i + 1), { look: 'wide' }], list.length - i > 2 && ['Skip', () => turnTo(list.length), { look: 'wide quiet' }]]);
+  const said = speak(...(voice ?? [[ME, words]])), pause = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+  if (auto.on) Promise.all([said, pause(900 + words.length * 48)]).then(async () => { await pause(700); while (mine === telling && (document.hidden || document.querySelector('dialog[open]'))) await pause(400); turnTo(i + 1); });
 };
 const save = () => { try { if (g.phase === 'over') localStorage.removeItem(SAVE); else localStorage.setItem(SAVE, JSON.stringify(g)); } catch { /* private window: play without saving */ } };
 const read = (k, other) => { try { return JSON.parse(localStorage.getItem(k)) ?? other; } catch { return other; } };
@@ -159,7 +191,7 @@ const arrive = () => {
 };
 const gate = (line, note = '') => {
   const id = R.visitor(g), p = g.people[id], c = CAST[id], spent = p.patience < 1; when();
-  say(line, note || (spent ? 'They have had enough of questions. Decide.' : ''));
+  say(line, note || (spent ? 'They have had enough of questions. Decide.' : p.patience === R.PATIENCE && g.night === 1 && g.queue.length === g.nights[0].length ? 'You have three questions or checks for each visitor. Then decide.' : ''));
   const question = (what, answer) => () => { const a = R.ask(g, id, what); save(); set({ zoom: 0.55 }); const said = a === 'slip' ? c.slip : answer, asked = what === 'why' ? WHY : c.q; gate(said); speak(...(asked.startsWith('(') ? [] : [[ME, asked]]), [id, said]); };
   const free = R.openFloors(g).some((f) => R.hasRoom(g, f));
   offer([[WHY, question('why', c.why), { off: spent || p.asked.includes('why') }], [c.q, question('test', c.fine), { off: spent || p.asked.includes('test') }], ...checks(id, gate, spent),
@@ -223,7 +255,7 @@ const sendDown = async (id) => {
   offer([['Go back up', () => cut(() => { set({ still: false }); day(); }), { look: 'wide' }]]);
 };
 
-const fate = (id) => { const p = g.people[id], up = { in: ['alive when the lift stopped', 'still in the building'], killed: ['taken in the night', ''], refused: ['turned away', 'turned away'], sent: ['sent back down by you', 'sent back down by you'], coming: ['never reached the gate', 'never reached the gate'] }[p.status][+p.fake]; return `${CAST[id].name}: ${p.fake ? 'not a person' : 'a person'}, ${up}.`; };
+const fate = (id) => { const p = g.people[id], up = { in: ['alive when the lift stopped', 'still in the hotel'], killed: ['taken in the night', ''], refused: ['turned away', 'turned away'], sent: ['sent back down by you', 'sent back down by you'], coming: ['never reached the gate', 'never reached the gate'] }[p.status][+p.fake]; return `${CAST[id].name}: ${p.fake ? 'not a person' : 'a person'}, ${up}.`; };
 const GAVE = { eyes: 'eyes that opened in the light', teeth: 'a second row of teeth', hands: 'too many fingers', breath: 'no breath', drip: 'water running up instead of down', story: 'an answer the register proves wrong' };
 const tells = (id) => { const p = g.people[id], list = p.signs.map((x) => GAVE[x]).join(', '); return !list ? [] : [p.fake ? `The signs: ${list}.` : `Only a scare: ${list}.`]; };
 const tally = (title, text) => {
@@ -254,28 +286,30 @@ const papers = () => {
   list.append(...ALL.map((p) => { const b = button(have.includes(p.id) ? p.title : 'Not found yet', () => { sheet(p); $('paper').showModal(); play('paper'); speak(...p.text.map((x) => [p.by, x])); $('paper').onclose = () => { $('paper').onclose = null; hush(); }; }); b.disabled = !have.includes(p.id); return b; }));
   book('Papers', entry(`${have.length} of ${ALL.length} found. Pages are left in the lift each morning.`), list);
 };
-const slider = (name, k) => { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = name; Object.assign(i, { type: 'range', min: 0, max: 1, step: 0.1, value: volume[k] }); i.oninput = () => { setVolume(k, +i.value); keep(SET, volume); }; i.onchange = () => { if (k === 'voice') speak([ME, WHY]); else play('bell'); }; l.append(i); return l; };
-const settings = () => book('Settings', slider('Voices', 'voice'), slider('Rain and other sounds', 'sound'), entry('Every spoken line is also written on screen. If your device asks for less motion, the picture keeps still.'));
+const slider = (name, k) => { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = name; Object.assign(i, { type: 'range', min: 0, max: 1, step: 0.1, value: volume[k] }); i.oninput = () => { setVolume(k, +i.value); keep(SET, { ...volume, auto: auto.on }); }; i.onchange = () => { if (k === 'voice') speak([ME, WHY]); else if (k === 'sound') play('bell'); }; l.append(i); return l; };
+const tick = (name) => { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = name; i.type = 'checkbox'; i.checked = auto.on; i.onchange = () => { auto.on = i.checked; keep(SET, { ...volume, auto: auto.on }); }; l.append(i); return l; };
+const settings = () => book('Settings', slider('Voices', 'voice'), slider('Music', 'music'), slider('Rain and other sounds', 'sound'), tick('Story plays by itself'), entry('Every spoken line is also written on screen. If your device asks for less motion, the picture keeps still.'));
 const how = () => book('How to play', ...HOW.map((x) => entry(x)));
 const credits = () => book('Credits', entry('A game by sorodent, made with Claude.'), entry('Voices: recorded with Kokoro-82M by hexgrad, Apache 2.0.'), entry('Font: Almendra by Ana Sanfelippo, Open Font License.'), entry('Pictures and other sounds are made by the game itself.'));
-$('menu').onclick = () => { const list = document.createElement('div'); list.className = 'list'; list.append(button('Papers', papers), button('How to play', how), button('Settings', settings), button('Save and leave', () => { $('book').close(); clearTimeout(lull); cut(title); })); book('Menu', list); };
+$('menu').onclick = () => { hush(); const list = document.createElement('div'); list.className = 'list'; list.append(button('Papers', papers), button('How to play', how), button('Settings', settings), button('Save and leave', () => { $('book').close(); clearTimeout(lull); cut(title); })); book('Menu', list); };
 $('shut').onclick = () => $('book').close(); $('keep').onclick = () => $('paper').close();
 
 const begin = () => {
-  front(false); g = R.newGame(Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9, Object.keys(CAST)); set({ place: 'lobby', who: null, still: false, zoom: 0 }); level = 0;
+  front(false); $('open').hidden = true; g = R.newGame(Number(new URLSearchParams(location.search).get('seed')) || Date.now() % 1e9, Object.keys(CAST)); level = 0;
   // The story varies between games: which broadcast is on the air, and which papers turn up. Unseen ones come first.
   const seen = found(), mix = PAPERS.map((p, i) => [seen.includes(p.id) * 10 + ((g.seed * (i + 3)) % 97) / 97, p.id]).sort((x, y) => x[0] - y[0]); g.air = g.seed % 2; g.papers = mix.slice(0, 2).map((x) => x[1]);
-  tell(INTRO.map((x) => [x]), () => { save(); if (found().length) arrive(); else { hush(); how(); $('book').addEventListener('close', arrive, { once: true }); } });
+  const shots = [shot('outside', [800, 420, 1.05], [900, 440, 1.3], 11), shot('map', [800, 300, 1.25], [800, 560, 1.7], 12), shot('outside', [1100, 250, 2.1], [1100, 640, 2.3], 12), shot('house', [800, 330, 1.4], [800, 200, 2], 11), { place: 'lobby', shot: null }];
+  $('title').hidden = true; tell(INTRO.map((x, n) => [x, undefined, () => { const o = shots[n]; if (o.shot) o.shot.since = before; set(o); }]), () => { set({ place: 'lobby', shot: null }); save(); $('open').hidden = false; arrive(); });
 };
 const nightfall = () => { const [name, line] = NIGHT[g.night]; set({ place: 'lobby', who: null, zoom: 0, still: false }); when(); $('card').textContent = `Night ${g.night}. ${name}`; $('card').hidden = false; tell([[line]], () => { $('card').hidden = true; arrive(); }); };
 const front = (on) => { document.body.classList.toggle('front', on); for (const id of ['open', 'menu']) $(id).hidden = on; $('title').hidden = !on; if (on) $('when').textContent = ''; };
 const title = () => {
-  const old = load(), have = found().length; g = null; front(true); say('', ''); $('tags').replaceChildren(); $('card').hidden = true; set({ place: 'lobby', who: null, zoom: 0, still: false });
+  const old = load(), have = found().length; g = null; front(true); say('', ''); $('tags').replaceChildren(); $('card').hidden = true; set({ place: 'shot', shot: HOME, who: null, zoom: 0, still: false });
   const fresh = () => cut(begin);
   offer([old && [`Continue, ${old.phase === 'day' ? 'day' : 'night'} ${old.night}`, () => cut(() => { g = old; front(false); if (g.phase === 'day') day(); else arrive(); })],
     ['New game', () => { if (!old) return fresh(); say('', 'This replaces your saved game.'); offer([['Start again', fresh, { look: 'grave' }], ['Back', title]]); }], ['How to play', how], [`Papers, ${have} of ${ALL.length}`, papers], ['Settings', settings], ['Credits', credits]]);
 };
-for (const [k, v] of Object.entries(read(SET, {}))) if (k in volume && v >= 0 && v <= 1) volume[k] = v;
+for (const [k, v] of Object.entries(read(SET, {}))) if (k in volume && v >= 0 && v <= 1) volume[k] = v; else if (k === 'auto') auto.on = v === true;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && g && !document.querySelector('dialog[open]')) { e.preventDefault(); $('menu').click(); } });
 const resize = () => { const d = Math.min(devicePixelRatio, 2, 2560 / innerWidth); view.width = innerWidth * d; view.height = innerHeight * d; place(); };
 addEventListener('resize', resize); addEventListener('pointermove', (e) => { mouse = [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1]; });

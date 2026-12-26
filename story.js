@@ -2,7 +2,7 @@
 export const INTRO = [
   'Bombay, July 1972. It has been raining for nineteen days.',
   'They made this city out of seven islands and a great many stones. This month the sea has come to look under the stones.',
-  'Sagar Mahal has the last dry rooms on the road, and the only lift still running. You run it. You have always run it.',
+  'Hotel Sagar Mahal has the last dry rooms on the road, and the only lift still running. You run it. You have always run it.',
   'Above the fourth floor the doors are nailed shut, from the inside. That leaves you four floors, two rooms on each.',
   'People will come to the gate. Most of them will be people.',
 ];
@@ -25,8 +25,8 @@ export const LOG = [
 ];
 export const PAPERS = [
   { id: 'cutting', kind: 'cutting', title: 'The Evening Dispatch, July 1901', by: 'reader', text: ['Labourers not missing, says contractor.', 'Mr Alcock states that the men at the Sagar Mahal plot were not lost. They have been transferred to an upper floor. The building has, at present, two floors.'] },
-  { id: 'letter', kind: 'letter', title: 'From flat 6B to the landlord, 1958', by: 'clerk', text: ['Sir. You reply that there is nothing above my ceiling but the eighth floor. I have now measured the stairs.', 'There are eighteen steps between every floor of this building. Between six and eight there are thirty-six. Kindly explain, and kindly ask them to walk more softly.'] },
-  { id: 'card', kind: 'card', title: 'A postcard, in crayon', by: 'boy', text: ['Dear Liftman Uncle. I drew our building and Teacher said I counted wrong.', 'From the road there are ten rows of windows. From inside there are nine. I waved at the extra one. They waved back. Love, Pintu.'] },
+  { id: 'letter', kind: 'letter', title: 'From room 6B to the manager, 1958', by: 'clerk', text: ['Sir. You reply that there is nothing above my ceiling but the eighth floor. I have now measured the stairs.', 'There are eighteen steps between every floor of this hotel. Between six and eight there are thirty-six. Kindly explain, and kindly ask them to walk more softly.'] },
+  { id: 'card', kind: 'card', title: 'A postcard, in crayon', by: 'boy', text: ['Dear Liftman Uncle. I drew our hotel and Teacher said I counted wrong.', 'From the road there are ten rows of windows. From inside there are nine. I waved at the extra one. They waved back. Love, Pintu.'] },
   { id: 'notice', kind: 'cutting', title: 'Municipal notice, Ward A', by: 'reader', text: ['Residents are reminded that this ward stands on ground taken from the sea, between seven islands.', 'The sea was not consulted. Residents are asked not to discuss this near the drains.'] },
   { id: 'service', kind: 'card', title: 'Lift inspection card', by: 'reader', text: ['Inspected 1911, 1924, 1938 and 1951. Attendant polite. Would not give his name. Same attendant.', 'Cable worn in one place only, as if it stops every night at a floor we did not fit.'] },
   { id: 'song', kind: 'letter', title: 'A net-mending song', by: 'fisher', text: ['Seven went down where the stones were poured. The sea learned their names, for the sea was bored.', 'Seven come knocking, wet to the bone. Pity the eighth one, who works alone.'] },
@@ -41,7 +41,7 @@ export const LAST = ['On the stool there is one more page.', 'There are eight ho
 export const BED = 'The bed is soaked through, and the door was locked from the inside.';
 export const NEWS = {
   quiet: 'Morning, of a kind. Everyone you let in is still here.', nobody: 'Morning, of a kind. The rooms are all dry and all empty.',
-  prints: 'Long wet handprints run up the outside of the gate, as high as the arch.', alone: 'All night the lift went up and down by itself. Do not spend another night alone in this building.',
+  prints: 'Long wet handprints run up the outside of the gate, as high as the arch.', alone: 'All night the lift went up and down by itself. Do not spend another night alone in this hotel.',
   flood: 'The water has taken the first floor. Anyone sleeping there must be moved before tonight.',
 };
 export const TAKEN = ['In the morning nobody answers when you knock. There is nobody left who could.', 'Then all the doors open together, and something polite asks you which floor.'];
@@ -49,7 +49,7 @@ export const ALONE = ['The second night alone, the lift comes down to fetch you.
 export const HOW = [
   'Each night, visitors come to the gate. You have three questions or checks for each one. Then take them up to a floor, or turn them away.',
   'Some of them are not people. Each of those has at least two signs. A real person may have one odd sign as well, so one alone proves nothing.',
-  'The second question has an answer you can check in the register, which lists everyone who belongs here. Look at the water on them, too.',
+  'The second question has an answer you can check in the register, which lists the guests and everyone known at the gate. Look at the water on them, too.',
   'By day, visit the people you let in. Talk to them, use your few checks, move them, or send them back down. If you are wrong, the others will hide from you.',
   'If something got in, it may take someone on its own floor or the next one. The neighbours hear which way it came. It will lie about that.',
   'Never spend two nights alone.',
